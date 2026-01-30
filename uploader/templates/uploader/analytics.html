@@ -1,0 +1,204 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+  /* Main Card */
+  .analytics-card {
+    background: linear-gradient(135deg, #f8fbff, #ffffff);
+    border-radius: 20px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+    padding: 35px;
+    transition: all 0.3s ease;
+  }
+
+  .analytics-card:hover {
+    transform: scale(1.01);
+  }
+
+  /* Header */
+  .analytics-title {
+    color: #0d47a1;
+    font-weight: 700;
+    font-size: 1.6rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .refresh-btn {
+    border-radius: 25px;
+    padding: 6px 15px;
+    font-weight: 500;
+    transition: 0.3s;
+  }
+
+  .refresh-btn:hover {
+    background: #1976d2;
+    color: #fff;
+  }
+
+  /* Stat Cards */
+  .stat-box {
+    border-radius: 15px;
+    padding: 25px 10px;
+    color: #fff;
+    text-align: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    transition: transform 0.3s ease;
+  }
+
+  .stat-box:hover {
+    transform: translateY(-5px);
+  }
+
+  .bg-total { background: linear-gradient(135deg, #43a047, #66bb6a); }
+  .bg-image { background: linear-gradient(135deg, #1e88e5, #42a5f5); }
+  .bg-pdf { background: linear-gradient(135deg, #e53935, #ef5350); }
+  .bg-doc { background: linear-gradient(135deg, #3949ab, #5c6bc0); }
+
+  .stat-box h5 {
+    font-size: 1.1rem;
+    margin-bottom: 10px;
+  }
+
+  .stat-box h3 {
+    font-size: 2rem;
+    margin: 0;
+  }
+
+  /* Chart Section */
+  .chart-container {
+    margin-top: 30px;
+    position: relative;
+    height: 380px;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+  }
+
+  #chartLegend {
+    text-align: center;
+    margin-top: 15px;
+  }
+
+  @media (max-width: 768px) {
+    .stat-box h3 { font-size: 1.5rem; }
+    .chart-container { height: 300px; }
+  }
+</style>
+
+<div class="container mt-4">
+  <div class="card analytics-card animate__animated animate__fadeInUp">
+
+    <!-- Header Section -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap">
+      <h3 class="analytics-title"><i class="bi bi-graph-up"></i> File Analytics Dashboard</h3>
+      <button id="refreshChart" class="btn btn-outline-primary refresh-btn">
+        <i class="bi bi-arrow-clockwise"></i> Refresh Chart
+      </button>
+    </div>
+
+    <!-- Stat Boxes (Centered) -->
+    <div class="row text-center justify-content-center g-4">
+      <div class="col-6 col-md-3">
+        <div class="stat-box bg-total">
+          <h5>Total Files</h5>
+          <h3>{{ total_files }}</h3>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-box bg-image">
+          <h5>Images</h5>
+          <h3>{{ image_count }}</h3>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-box bg-pdf">
+          <h5>PDFs</h5>
+          <h3>{{ pdf_count }}</h3>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-box bg-doc">
+          <h5>Word Docs</h5>
+          <h3>{{ doc_count }}</h3>
+        </div>
+      </div>
+    </div>
+
+    <hr class="my-4">
+
+    <!-- Chart Section -->
+    <div class="chart-container">
+      <canvas id="fileChart" style="max-width:600px;"></canvas>
+    </div>
+
+    <div id="chartLegend"></div>
+  </div>
+</div>
+
+<!-- Chart.js Script -->
+<script>
+  const totalFiles = {{ total_files }};
+  const imageCount = {{ image_count }};
+  const pdfCount = {{ pdf_count }};
+  const docCount = {{ doc_count }};
+
+  const ctx = document.getElementById('fileChart').getContext('2d');
+
+  const chartData = {
+    labels: ['Images', 'PDFs', 'Word Docs'],
+    datasets: [{
+      data: [imageCount, pdfCount, docCount],
+      backgroundColor: [
+        'rgba(30, 136, 229, 0.9)',
+        'rgba(239, 83, 80, 0.9)',
+        'rgba(92, 107, 192, 0.9)'
+      ],
+      borderColor: '#fff',
+      borderWidth: 3,
+      hoverOffset: 15
+    }]
+  };
+
+  let chart = new Chart(ctx, {
+    type: 'doughnut',
+    data: chartData,
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#0d47a1',
+          titleColor: '#fff',
+          bodyColor: '#fff'
+        }
+      },
+      cutout: '65%',
+      animation: {
+        animateScale: true,
+        animateRotate: true,
+        duration: 1200
+      }
+    }
+  });
+
+  // Custom legend
+  document.getElementById('chartLegend').innerHTML = `
+    <span style="color:#1e88e5; font-weight:600;">🖼️ Images</span> |
+    <span style="color:#ef5350; font-weight:600;">📄 PDFs</span> |
+    <span style="color:#5c6bc0; font-weight:600;">📝 Word Docs</span>
+  `;
+
+  // Refresh button
+  document.getElementById('refreshChart').addEventListener('click', () => {
+    chart.destroy();
+    chart = new Chart(ctx, chart.config);
+  });
+</script>
+
+{% endblock %}

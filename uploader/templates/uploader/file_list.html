@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+
+<!-- Animate.css CDN -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+
+<div class="container mt-5 animate__animated animate__fadeIn">
+  <div class="card shadow-lg border-0" style="border-radius: 18px; background: linear-gradient(to right, #f0f4f8, #ffffff);">
+    <div class="card-body p-4">
+
+      <h3 class="text-center mb-4 text-info">
+        <i class="fas fa-folder-open me-2"></i>Uploaded Files
+      </h3>
+
+      <div class="table-responsive animate__animated animate__fadeInUp">
+        <table class="table table-hover table-bordered table-striped rounded-3 overflow-hidden">
+          <thead class="table-info text-dark text-center">
+            <tr>
+              <th><i class="fas fa-file-alt"></i> File</th>
+              <th><i class="fas fa-tags"></i> Type</th>
+              <th><i class="fas fa-weight-hanging"></i> Size (bytes)</th>
+              <th><i class="fas fa-check-circle"></i> Status</th>
+              <th><i class="fas fa-calendar-alt"></i> Uploaded At</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for file in files %}
+            <tr class="align-middle text-center">
+              <td>
+                <a href="{{ file.file.url }}" target="_blank" class="text-decoration-none text-primary fw-bold">
+                  <i class="fas fa-link me-1"></i>{{ file.name }}
+                </a>
+              </td>
+              <td>{{ file.file_type }}</td>
+              <td>{{ file.size }}</td>
+              <td>
+                {% if file.status == "Approved" %}
+                  <span class="badge bg-success">{{ file.status }}</span>
+                {% elif file.status == "Pending" %}
+                  <span class="badge bg-warning text-dark">{{ file.status }}</span>
+                {% else %}
+                  <span class="badge bg-secondary">{{ file.status }}</span>
+                {% endif %}
+              </td>
+              <td>{{ file.upload_date }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- FontAwesome for icons -->
+<script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+
+{% endblock %}

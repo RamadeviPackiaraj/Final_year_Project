@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+
+<!-- Animate.css CDN -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+
+<div class="container mt-5">
+  <div class="card shadow-lg border-0 animate__animated animate__fadeInUp" style="background: linear-gradient(135deg, #f5f7fa, #c3cfe2);">
+    <div class="card-body">
+      <h2 class="text-center text-primary mb-4">
+        <i class="fas fa-folder-open me-2"></i>Uploaded Files
+      </h2>
+
+      <div class="table-responsive">
+        <table class="table table-hover table-bordered rounded-3 overflow-hidden" style="background-color: #fff;">
+          <thead class="table-dark text-center">
+            <tr>
+              <th scope="col"><i class="fas fa-file-alt me-2"></i>Filename</th>
+              <th scope="col"><i class="fas fa-clock me-2"></i>Uploaded At</th>
+            </tr>
+          </thead>
+          <tbody class="text-center">
+            {% for file in files %}
+            <tr class="animate__animated animate__fadeIn animate__faster">
+              <td class="fw-bold text-info">{{ file.file.name }}</td>
+              <td class="text-muted">{{ file.uploaded_at }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="2" class="text-center text-danger">No files uploaded yet!</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- FontAwesome for icons -->
+<script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+
+{% endblock %}

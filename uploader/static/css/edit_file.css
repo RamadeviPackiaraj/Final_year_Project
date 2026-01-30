@@ -1,0 +1,158 @@
+/* ==============================
+   EDIT FILE PAGE STYLING
+   ============================== */
+
+body {
+  background: linear-gradient(120deg, #e0f7fa, #fefefe);
+  font-family: 'Poppins', sans-serif;
+  color: #333;
+  margin: 0;
+  padding: 0;
+}
+
+/* Center the card */
+.edit-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 90vh;
+  padding: 20px;
+  animation: fadeIn 1.2s ease;
+}
+
+/* Glass-style card */
+.edit-card {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(15px);
+  border-radius: 20px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+  width: 100%;
+  max-width: 500px;
+  padding: 40px 35px;
+  animation: slideUp 0.9s ease;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.edit-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.2);
+}
+
+/* Title */
+.edit-title {
+  text-align: center;
+  color: #0d47a1;
+  font-size: 1.8rem;
+  margin-bottom: 25px;
+  letter-spacing: 0.5px;
+}
+
+.edit-title i {
+  color: #1976d2;
+  margin-right: 8px;
+}
+
+/* Form fields */
+.edit-form p {
+  margin-bottom: 18px;
+}
+
+.edit-form label {
+  font-weight: 600;
+  color: #333;
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.95rem;
+}
+
+.edit-form input[type="text"],
+.edit-form input[type="file"],
+.edit-form select,
+.edit-form textarea {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background-color: #f9fbff;
+  color: #333;
+  font-size: 0.95rem;
+  transition: all 0.3s ease;
+}
+
+.edit-form input:focus,
+.edit-form textarea:focus,
+.edit-form select:focus {
+  border-color: #1976d2;
+  box-shadow: 0 0 6px rgba(25, 118, 210, 0.3);
+  outline: none;
+}
+
+/* Button styles */
+.btn-group {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  margin-top: 25px;
+}
+
+.btn {
+  padding: 10px 22px;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  border: none;
+  transition: 0.3s ease;
+}
+
+/* Save button */
+.save-btn {
+  background: linear-gradient(135deg, #4caf50, #2e7d32);
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(76, 175, 80, 0.3);
+}
+
+.save-btn:hover {
+  transform: scale(1.05);
+  background: linear-gradient(135deg, #388e3c, #1b5e20);
+}
+
+/* Back button */
+.back-btn {
+  background: linear-gradient(135deg, #e0e0e0, #b0bec5);
+  color: #333;
+  box-shadow: 0 4px 10px rgba(176, 190, 197, 0.3);
+}
+
+.back-btn:hover {
+  background: linear-gradient(135deg, #b0bec5, #90a4ae);
+  transform: scale(1.05);
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(40px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .edit-card {
+    padding: 30px 25px;
+  }
+
+  .edit-title {
+    font-size: 1.5rem;
+  }
+
+  .btn {
+    font-size: 0.9rem;
+    padding: 9px 18px;
+  }
+}
