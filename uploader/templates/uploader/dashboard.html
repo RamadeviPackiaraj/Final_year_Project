@@ -1,45 +1,75 @@
 {% extends 'base.html' %}
 {% load static %}
+{% block title %}Dashboard | Secure File Manager{% endblock %}
 {% block content %}
-
-<!-- Animate.css CDN -->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
-
-<div class="container mt-5">
-  <div class="card shadow-lg border-0 animate__animated animate__fadeInUp" style="background: linear-gradient(135deg, #f5f7fa, #c3cfe2);">
-    <div class="card-body">
-      <h2 class="text-center text-primary mb-4">
-        <i class="fas fa-folder-open me-2"></i>Uploaded Files
-      </h2>
-
-      <div class="table-responsive">
-        <table class="table table-hover table-bordered rounded-3 overflow-hidden" style="background-color: #fff;">
-          <thead class="table-dark text-center">
-            <tr>
-              <th scope="col"><i class="fas fa-file-alt me-2"></i>Filename</th>
-              <th scope="col"><i class="fas fa-clock me-2"></i>Uploaded At</th>
-            </tr>
-          </thead>
-          <tbody class="text-center">
-            {% for file in files %}
-            <tr class="animate__animated animate__fadeIn animate__faster">
-              <td class="fw-bold text-info">{{ file.file.name }}</td>
-              <td class="text-muted">{{ file.uploaded_at }}</td>
-            </tr>
-            {% empty %}
-            <tr>
-              <td colspan="2" class="text-center text-danger">No files uploaded yet!</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-
+<section class="hero-grid">
+  <div class="panel">
+    <p class="eyebrow">Secure Storage</p>
+    <h1>Clean, private, and easy to manage.</h1>
+    <p class="lead">Upload, organize, and access your files from one calm workspace.</p>
+    <div class="hero-actions">
+      <a href="{% url 'upload' %}" class="button button-primary"><i class="bi bi-cloud-arrow-up"></i> Upload</a>
+      <a href="{% url 'uploaded_files' %}" class="button button-secondary"><i class="bi bi-folder2-open"></i> Open Files</a>
     </div>
   </div>
-</div>
+  <div class="panel art-card">
+    <img src="{% static 'images/dashboard-hero.svg' %}" alt="Dashboard illustration" class="scene-image">
+  </div>
+</section>
 
-<!-- FontAwesome for icons -->
-<script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+<section class="stats-row" style="margin-top: 24px;">
+  <div class="stat-card">
+    <span><i class="bi bi-folder"></i> Files</span>
+    <strong>{{ files|length }}</strong>
+  </div>
+  <div class="stat-card">
+    <span><i class="bi bi-hdd"></i> Used</span>
+    <strong>{{ storage.used_bytes|filesizeformat }}</strong>
+  </div>
+  <div class="stat-card">
+    <span><i class="bi bi-arrows-collapse"></i> Saved</span>
+    <strong>{{ storage.saved_bytes|filesizeformat }}</strong>
+  </div>
+</section>
 
+<section class="split-grid" style="margin-top: 24px;">
+  <div class="panel">
+    <div class="section-head">
+      <h2>Recent Activity</h2>
+      <span class="meta">Latest actions</span>
+    </div>
+    <div class="compact-list">
+      {% for item in activity %}
+        <div class="compact-row">
+          <div>
+            <div class="file-card-title"><i class="bi bi-lightning-charge"></i> {{ item.get_action_display }}</div>
+            <div class="meta">{{ item.uploaded_file.display_name|default:'Workspace event' }}</div>
+          </div>
+          <span class="meta">{{ item.created_at|date:"M d, H:i" }}</span>
+        </div>
+      {% empty %}
+        <div class="meta">No recent activity yet.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="section-head">
+      <h2>Quick Picks</h2>
+      <span class="meta">Recommended</span>
+    </div>
+    <div class="compact-list">
+      {% for file in recommendations %}
+        <div class="compact-row">
+          <div>
+            <div class="file-card-title"><i class="bi bi-file-earmark"></i> {{ file.display_name }}</div>
+            <div class="meta">{{ file.summary|truncatechars:70 }}</div>
+          </div>
+        </div>
+      {% empty %}
+        <div class="meta">Recommendations will appear here.</div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
 {% endblock %}

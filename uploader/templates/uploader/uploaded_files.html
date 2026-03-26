@@ -1,173 +1,186 @@
 {% extends 'base.html' %}
 {% load static %}
+{% block title %}Files | Secure File Manager{% endblock %}
 {% block content %}
-
-<!-- FontAwesome & Animate.css -->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
-
-<style>
-body {
-  background: linear-gradient(135deg, #e3f2fd, #bbdefb);
-  font-family: 'Poppins', sans-serif;
-  padding: 40px 25px;
-}
-
-/* Title */
-h2 {
-  text-align: center;
-  color: #0d47a1;
-  font-weight: 700;
-  font-size: 28px;
-  margin-bottom: 40px;
-  text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
-}
-
-/* Card Grid */
-.file-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
-  gap: 25px;
-  justify-content: center;
-}
-
-/* File Card */
-.file-card {
-  background: #ffffff;
-  border-radius: 18px;
-  box-shadow: 0 6px 18px rgba(0,0,0,0.15);
-  padding: 25px 20px;
-  text-align: center;
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
-  overflow: hidden;
-  position: relative;
-}
-
-.file-card:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 10px 28px rgba(0,0,0,0.25);
-}
-
-/* Decorative background */
-.file-card::before {
-  content: "";
-  position: absolute;
-  width: 150%;
-  height: 150%;
-  background: linear-gradient(45deg, rgba(63,81,181,0.07), rgba(33,150,243,0.1));
-  top: -20%;
-  left: -25%;
-  border-radius: 40px;
-  z-index: 0;
-}
-.file-card > * { position: relative; z-index: 1; }
-
-/* File Icon */
-.file-icon {
-  font-size: 60px;
-  color: #1565c0;
-  margin-bottom: 10px;
-  transition: transform 0.3s ease;
-}
-.file-card:hover .file-icon {
-  transform: scale(1.15);
-}
-
-/* File Title */
-.file-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #222;
-  margin-bottom: 8px;
-  word-wrap: break-word;
-}
-
-/* File Info */
-.file-info {
-  font-size: 13px;
-  color: #555;
-  margin-bottom: 12px;
-  line-height: 1.5;
-}
-
-/* Buttons */
-.file-actions a {
-  display: inline-block;
-  margin: 5px 6px;
-  padding: 6px 14px;
-  border-radius: 20px;
-  font-size: 13px;
-  font-weight: 500;
-  color: #fff;
-  text-decoration: none;
-  transition: all 0.3s;
-}
-
-.btn-download { background-color: #43a047; }
-.btn-download:hover { background-color: #2e7d32; }
-
-.btn-edit { background-color: #ffa000; }
-.btn-edit:hover { background-color: #ff6f00; }
-
-.btn-delete { background-color: #e53935; }
-.btn-delete:hover { background-color: #b71c1c; }
-
-/* Empty Message */
-.empty-msg {
-  text-align: center;
-  font-size: 18px;
-  color: #555;
-  margin-top: 60px;
-  font-style: italic;
-}
-
-/* Animation */
-.animate__fadeInUp {
-  animation-delay: 0.1s;
-}
-</style>
-
-<div class="container">
-  <h2 class="animate__animated animate__fadeInDown">📂 All Uploaded Files</h2>
-
-  {% if files %}
-  <div class="file-grid">
-    {% for file in files %}
-      <div class="file-card animate__animated animate__fadeInUp">
-
-        {% if ".png" in file.file.name|lower or ".jpg" in file.file.name|lower or ".jpeg" in file.file.name|lower %}
-            <i class="fas fa-file-image file-icon" style="color:#f06292;"></i>
-        {% elif ".pdf" in file.file.name|lower %}
-            <i class="fas fa-file-pdf file-icon" style="color:#e53935;"></i>
-        {% elif ".doc" in file.file.name|lower or ".docx" in file.file.name|lower %}
-            <i class="fas fa-file-word file-icon" style="color:#1e88e5;"></i>
-        {% elif ".xls" in file.file.name|lower or ".xlsx" in file.file.name|lower %}
-            <i class="fas fa-file-excel file-icon" style="color:#43a047;"></i>
-        {% elif ".zip" in file.file.name|lower or ".rar" in file.file.name|lower %}
-            <i class="fas fa-file-archive file-icon" style="color:#f57c00;"></i>
-        {% else %}
-            <i class="fas fa-file file-icon" style="color:#616161;"></i>
-        {% endif %}
-
-
-        <div class="file-title">{{ file.title }}</div>
-        <div class="file-info">
-          <strong>Size:</strong> {{ file.file.size|filesizeformat }}<br>
-          <strong>Uploaded:</strong> {{ file.uploaded_at|date:"M d, Y H:i" }}
-        </div>
-
-        <div class="file-actions">
-          <a href="{{ file.file.url }}" download class="btn-download">⬇ Download</a>
-          <a href="{% url 'edit_file' file.id %}" class="btn-edit">✏ Edit</a>
-          <a href="{% url 'delete_file' file.id %}" class="btn-delete" onclick="return confirm('Are you sure you want to delete this file?')">🗑 Delete</a>
-        </div>
-
-      </div>
-    {% endfor %}
+<section class="hero-grid">
+  <div class="panel">
+    <p class="eyebrow">Files</p>
+    <h1>Your library in a cleaner layout.</h1>
+    <p class="lead">Search, open, summarize, and manage files without visual clutter.</p>
   </div>
-  {% else %}
-    <div class="empty-msg animate__animated animate__fadeInUp">No files uploaded yet 😔</div>
-  {% endif %}
-</div>
+  <div class="panel art-card">
+    <img src="{% static 'images/files-hero.svg' %}" alt="Files illustration" class="scene-image">
+  </div>
+</section>
 
+<section class="panel" style="margin-top: 24px;">
+  <form method="get" class="toolbar">
+    <input type="text" name="q" value="{{ query }}" placeholder="Search files">
+    <select name="type">
+      <option value="">All types</option>
+      <option value="pdf" {% if file_type == 'pdf' %}selected{% endif %}>PDF</option>
+      <option value="doc" {% if file_type == 'doc' %}selected{% endif %}>DOC</option>
+      <option value="docx" {% if file_type == 'docx' %}selected{% endif %}>DOCX</option>
+      <option value="png" {% if file_type == 'png' %}selected{% endif %}>PNG</option>
+      <option value="jpg" {% if file_type == 'jpg' %}selected{% endif %}>JPG</option>
+    </select>
+    <select name="date">
+      <option value="">Any time</option>
+      <option value="7d" {% if date_filter == '7d' %}selected{% endif %}>Last 7 days</option>
+      <option value="30d" {% if date_filter == '30d' %}selected{% endif %}>Last 30 days</option>
+    </select>
+    <select name="sort">
+      <option value="-uploaded_at" {% if sort == '-uploaded_at' %}selected{% endif %}>Newest</option>
+      <option value="name" {% if sort == 'name' %}selected{% endif %}>Name</option>
+      <option value="size" {% if sort == 'size' %}selected{% endif %}>Size</option>
+    </select>
+    <button type="submit" class="button button-primary">Search</button>
+  </form>
+  <div class="search-mode" style="margin-top: 14px;">
+    <label><input type="radio" name="mode_toggle" {% if mode != 'ai' %}checked{% endif %} disabled><span>Normal</span></label>
+    <label><input type="radio" name="mode_toggle" {% if mode == 'ai' %}checked{% endif %} disabled><span>AI Search</span></label>
+  </div>
+</section>
+
+<section class="split-grid" style="margin-top: 24px;">
+  <div class="panel">
+    <div class="section-head">
+      <h2>All Files</h2>
+      <button class="button button-secondary" data-modal-open="chatModal"><i class="bi bi-stars"></i> Ask AI</button>
+    </div>
+    <form method="post" action="{% url 'download_zip' %}">
+      {% csrf_token %}
+      <div class="card-grid">
+        {% for file in page_obj %}
+          <article class="card">
+            <div class="section-head" style="margin-bottom: 12px;">
+              <label class="file-card-title"><input type="checkbox" name="file_ids" value="{{ file.id }}"> {{ file.display_name }}</label>
+              <span class="meta">{{ file.compressed_size|filesizeformat }}</span>
+            </div>
+            <p class="meta">{{ file.summary|truncatechars:120 }}</p>
+            <div class="tag-list" style="margin-top: 12px;">
+              {% for tag in file.tags|slice:":4" %}
+                <span class="tag">{{ tag }}</span>
+              {% endfor %}
+              {% if file.is_sensitive %}
+                <span class="tag tag-danger"><i class="bi bi-shield-exclamation"></i> Sensitive</span>
+              {% endif %}
+            </div>
+            <div class="row-actions" style="margin-top: 18px;">
+              <a href="{% url 'download_file' file.id %}" class="button button-secondary"><i class="bi bi-download"></i></a>
+              <a href="{% url 'edit_file' file.id %}" class="button button-ghost"><i class="bi bi-pencil-square"></i></a>
+              <button type="button" class="button button-ghost summarize-btn" data-file-id="{{ file.id }}"><i class="bi bi-card-text"></i></button>
+              <button type="button" class="button button-ghost binary-btn" data-file-id="{{ file.id }}"><i class="bi bi-code-slash"></i></button>
+              <button type="button" class="button button-danger sensitive-btn" data-file-id="{{ file.id }}"><i class="bi bi-exclamation-triangle"></i></button>
+            </div>
+            <button type="submit" formaction="{% url 'delete_file' file.id %}" formmethod="post" class="button button-danger" style="margin-top: 12px;">Delete</button>
+          </article>
+        {% empty %}
+          <div class="meta">No files found.</div>
+        {% endfor %}
+      </div>
+      <div class="row-actions" style="margin-top: 20px;">
+        <button type="submit" class="button button-primary"><i class="bi bi-file-zip"></i> Download ZIP</button>
+      </div>
+    </form>
+    <div class="pagination" style="margin-top: 20px;">
+      {% if page_obj.has_previous %}
+        <a class="button button-ghost" href="?page={{ page_obj.previous_page_number }}&q={{ query }}&type={{ file_type }}&date={{ date_filter }}&sort={{ sort }}&mode={{ mode }}">Previous</a>
+      {% endif %}
+      <span class="tag">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}
+        <a class="button button-ghost" href="?page={{ page_obj.next_page_number }}&q={{ query }}&type={{ file_type }}&date={{ date_filter }}&sort={{ sort }}&mode={{ mode }}">Next</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <aside class="panel">
+    <div class="section-head">
+      <h2>AI Output</h2>
+      <span class="meta">Live panel</span>
+    </div>
+    <div id="aiPanel" class="meta">Select an action to view output.</div>
+  </aside>
+</section>
+
+<div class="modal" id="chatModal">
+  <div class="modal-card">
+    <div class="section-head">
+      <h2>Chat With File</h2>
+      <button type="button" class="button button-ghost" data-modal-close>Close</button>
+    </div>
+    <div class="form-stack">
+      <div>
+        <label>Select file</label>
+        <select id="chatFileId">
+          {% for file in page_obj %}
+            <option value="{{ file.id }}">{{ file.display_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>Question</label>
+        <textarea id="chatQuestion" rows="4" placeholder="Ask about this file"></textarea>
+      </div>
+      <div class="row-actions">
+        <button type="button" class="button button-primary" id="chatSubmit">Ask</button>
+      </div>
+      <div id="chatAnswer" class="meta">AI response appears here.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const aiPanel = document.getElementById("aiPanel");
+  const csrfToken = document.querySelector("[name=csrfmiddlewaretoken]").value;
+
+  async function fetchJson(url, options = {}) {
+    const response = await fetch(url, options);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Request failed");
+    return data;
+  }
+
+  document.querySelectorAll(".summarize-btn").forEach((button) => {
+    button.addEventListener("click", async () => {
+      aiPanel.textContent = "Generating summary...";
+      const data = await fetchJson(`/api/summarize/${button.dataset.fileId}/`, {
+        method: "POST",
+        headers: { "X-CSRFToken": csrfToken }
+      });
+      aiPanel.innerHTML = `<strong>Summary</strong><p>${data.summary}</p>`;
+    });
+  });
+
+  document.querySelectorAll(".binary-btn").forEach((button) => {
+    button.addEventListener("click", async () => {
+      aiPanel.textContent = "Loading binary preview...";
+      const data = await fetchJson(`/files/${button.dataset.fileId}/binary/`);
+      aiPanel.innerHTML = `<strong>${data.filename}</strong><p class="meta">${data.binary}</p>`;
+    });
+  });
+
+  document.querySelectorAll(".sensitive-btn").forEach((button) => {
+    button.addEventListener("click", async () => {
+      aiPanel.textContent = "Scanning...";
+      const data = await fetchJson(`/api/detect-sensitive/?file_id=${button.dataset.fileId}`);
+      aiPanel.innerHTML = `<strong>Sensitive Scan</strong><pre>${JSON.stringify(data, null, 2)}</pre>`;
+    });
+  });
+
+  document.getElementById("chatSubmit").addEventListener("click", async () => {
+    const fileId = document.getElementById("chatFileId").value;
+    const question = document.getElementById("chatQuestion").value;
+    const answerEl = document.getElementById("chatAnswer");
+    answerEl.textContent = "Thinking...";
+    const data = await fetchJson("{% url 'chat_api' %}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+      body: JSON.stringify({ file_id: fileId, question })
+    });
+    answerEl.innerHTML = `<strong>Answer</strong><p>${data.answer}</p>`;
+  });
+</script>
 {% endblock %}

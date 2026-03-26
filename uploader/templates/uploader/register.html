@@ -1,45 +1,48 @@
 {% extends 'base.html' %}
 {% load static %}
+{% block title %}Register | Secure File Manager{% endblock %}
 {% block content %}
-
-<!-- Animate.css for animations -->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
-
-<div class="row justify-content-center mt-5 animate__animated animate__zoomIn">
-  <div class="col-md-6">
-    <div class="card shadow-lg border-0" style="border-radius: 20px; background: linear-gradient(135deg, #fceabb, #f8b500);">
-      <div class="card-header text-white text-center" style="background: linear-gradient(to right, #ff512f, #dd2476); border-top-left-radius: 20px; border-top-right-radius: 20px;">
-        <h3><i class="fas fa-user-plus me-2"></i>Create an Account</h3>
-      </div>
-      <div class="card-body p-4">
-        {% if messages %}
-        <div class="container mt-3">
-          {% for message in messages %}
-            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-              {{ message }}
-              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-          {% endfor %}
+<section class="auth-shell auth-grid">
+  <div class="panel">
+    <p class="eyebrow">Create Account</p>
+    <h1>Register</h1>
+    <p class="lead">Set up your personal secure workspace.</p>
+    <form method="post" class="form-stack" style="margin-top: 24px;">
+      {% csrf_token %}
+      <div class="field-grid">
+        <div>
+          <label>Username</label>
+          {{ form.username }}
         </div>
-      {% endif %}
-      
-        <form method="post" class="animate__animated animate__fadeInUp">
-          {% csrf_token %}
-          <div class="form-area">
-            {{ form.as_p }}
-          </div>
-          
-          <button class="btn btn-danger w-100 rounded-pill shadow-sm mt-3">
-            <i class="fas fa-user-check me-2"></i>Register
-          </button>
-        </form>
-
+        <div>
+          <label>Email</label>
+          {{ form.email }}
+        </div>
       </div>
-    </div>
+      <div class="field-grid">
+        <div>
+          <label>First name</label>
+          {{ form.first_name }}
+        </div>
+        <div>
+          <label>Last name</label>
+          {{ form.last_name }}
+        </div>
+      </div>
+      <div>
+        <label>Password</label>
+        {{ form.password1 }}
+      </div>
+      <div>
+        <label>Confirm password</label>
+        {{ form.password2 }}
+      </div>
+      <button type="submit" class="button button-primary">Create Account</button>
+      <p class="meta">Already registered? <a href="{% url 'login' %}">Login</a></p>
+    </form>
   </div>
-</div>
-
-<!-- FontAwesome for icons -->
-<script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
-
+  <div class="panel art-card">
+    <img src="{% static 'images/upload-hero.svg' %}" alt="Register visual" class="scene-image">
+  </div>
+</section>
 {% endblock %}

@@ -1,167 +1,102 @@
 {% extends 'base.html' %}
-{% load static %}
+{% block title %}Profile | Secure File Manager{% endblock %}
 {% block content %}
+<section class="split-grid">
+  <div class="panel">
+    <p class="eyebrow">Profile</p>
+    <h1>{{ request.user.profile.display_name|default:request.user.username }}</h1>
+    <p class="lead">{{ request.user.email }}</p>
 
-<style>
-  /* Background gradient */
-  body {
-    background: linear-gradient(135deg, #e3f2fd, #ffffff);
-  }
+    <section class="stats-row" style="margin-top: 24px;">
+      <div class="stat-card">
+        <span><i class="bi bi-calendar3"></i> Joined</span>
+        <strong>{{ request.user.date_joined|date:"M Y" }}</strong>
+      </div>
+      <div class="stat-card">
+        <span><i class="bi bi-hdd"></i> Used</span>
+        <strong>{{ storage.used_bytes|filesizeformat }}</strong>
+      </div>
+      <div class="stat-card">
+        <span><i class="bi bi-arrows-collapse"></i> Saved</span>
+        <strong>{{ storage.saved_bytes|filesizeformat }}</strong>
+      </div>
+    </section>
 
-  /* Main card */
-  .profile-card {
-    background: #fff;
-    border-radius: 20px;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
-    padding: 40px;
-    transition: all 0.3s ease;
-  }
-
-  .profile-card:hover {
-    transform: translateY(-4px);
-  }
-
-  /* Profile header */
-  .profile-header {
-    text-align: center;
-    margin-bottom: 30px;
-    position: relative;
-  }
-
-  .profile-avatar {
-    width: 130px;
-    height: 130px;
-    border-radius: 50%;
-    border: 5px solid #1976d2;
-    object-fit: cover;
-    box-shadow: 0 5px 15px rgba(25, 118, 210, 0.3);
-    transition: transform 0.3s ease;
-  }
-
-  .profile-avatar:hover {
-    transform: scale(1.05);
-  }
-
-  .profile-name {
-    font-size: 1.8rem;
-    font-weight: 700;
-    color: #0d47a1;
-    margin-top: 15px;
-  }
-
-  .profile-role {
-    color: #5c6bc0;
-    font-size: 1rem;
-    font-weight: 500;
-  }
-
-  /* Form styling */
-  .form-label {
-    font-weight: 600;
-    color: #0d47a1;
-  }
-
-  .form-control {
-    border-radius: 12px;
-    padding: 12px;
-    border: 1.5px solid #bbdefb;
-    transition: border-color 0.3s;
-  }
-
-  .form-control:focus {
-    border-color: #1976d2;
-    box-shadow: 0 0 0 0.2rem rgba(25, 118, 210, 0.25);
-  }
-
-  /* Buttons */
-  .btn-primary {
-    background: linear-gradient(135deg, #1976d2, #2196f3);
-    border: none;
-    border-radius: 10px;
-    padding: 10px 25px;
-    font-weight: 600;
-    transition: all 0.3s ease;
-  }
-
-  .btn-primary:hover {
-    background: linear-gradient(135deg, #0d47a1, #1565c0);
-    transform: translateY(-2px);
-  }
-
-  .upload-btn {
-    border: 1.5px dashed #1976d2;
-    border-radius: 10px;
-    padding: 8px 15px;
-    color: #1976d2;
-    background: #e3f2fd;
-    cursor: pointer;
-    transition: all 0.3s ease;
-  }
-
-  .upload-btn:hover {
-    background: #bbdefb;
-  }
-
-  hr {
-    border-top: 2px solid #e3f2fd;
-  }
-</style>
-
-<div class="container mt-5">
-  <div class="profile-card animate__animated animate__fadeInUp">
-    
-    <!-- Profile Header -->
-    <div class="profile-header">
-      <img src="{% static 'images/default_profile.png' %}" alt="Profile" class="profile-avatar">
-      <h3 class="profile-name">{{ user.username }}</h3>
-      <p class="profile-role"><i class="bi bi-person-badge"></i> Registered User</p>
-      <label class="upload-btn mt-3">
-        <i class="bi bi-upload"></i> Change Picture
-        <input type="file" hidden>
-      </label>
+    <div class="panel" style="margin-top: 24px; padding: 22px;">
+      <div class="section-head">
+        <h3>Recent Activity</h3>
+        <span class="meta">Latest</span>
+      </div>
+      <div class="compact-list">
+        {% for item in recent_activity %}
+          <div class="compact-row">
+            <div>
+              <div class="file-card-title"><i class="bi bi-clock-history"></i> {{ item.get_action_display }}</div>
+              <div class="meta">{{ item.uploaded_file.display_name|default:"Workspace event" }}</div>
+            </div>
+            <span class="meta">{{ item.created_at|date:"M d" }}</span>
+          </div>
+        {% empty %}
+          <div class="meta">No activity yet.</div>
+        {% endfor %}
+      </div>
     </div>
+  </div>
 
-    <hr>
-
-    <!-- Profile Form -->
-    <form method="post" enctype="multipart/form-data">
+  <div class="panel">
+    <div class="section-head">
+      <h2>Edit Profile</h2>
+      <span class="meta">Account settings</span>
+    </div>
+    <form method="post" class="form-stack">
       {% csrf_token %}
-
-      <div class="row g-4">
-        <!-- Left Section -->
-        <div class="col-md-6">
-          <h5 class="text-primary mb-3"><i class="bi bi-person-fill"></i> Account Details</h5>
-          <div class="mb-3">
-            <label class="form-label">Username</label>
-            <input type="text" name="username" class="form-control" value="{{ user.username }}" readonly>
-          </div>
-          <div class="mb-3">
-            <label class="form-label">Email</label>
-            <input type="email" name="email" class="form-control" value="{{ user.email }}">
-          </div>
+      <input type="hidden" name="action" value="profile">
+      <div class="field-grid">
+        <div>
+          <label>First name</label>
+          {{ profile_form.first_name }}
         </div>
-
-        <!-- Right Section -->
-        <div class="col-md-6">
-          <h5 class="text-primary mb-3"><i class="bi bi-lock-fill"></i> Security Settings</h5>
-          <div class="mb-3">
-            <label class="form-label">Password</label>
-            <input type="password" name="password" class="form-control" placeholder="Enter new password (optional)">
-          </div>
-          <div class="mb-3">
-            <label class="form-label">Confirm Password</label>
-            <input type="password" name="confirm_password" class="form-control" placeholder="Re-enter password">
-          </div>
+        <div>
+          <label>Last name</label>
+          {{ profile_form.last_name }}
         </div>
       </div>
-
-      <div class="text-center mt-4">
-        <button type="submit" class="btn btn-primary">
-          <i class="bi bi-save"></i> Update Profile
-        </button>
+      <div>
+        <label>Display name</label>
+        {{ profile_form.display_name }}
       </div>
+      <div>
+        <label>Email</label>
+        {{ profile_form.email }}
+      </div>
+      <div>
+        <label>Bio</label>
+        {{ profile_form.bio }}
+      </div>
+      <button type="submit" class="button button-primary">Save</button>
+    </form>
+
+    <div class="section-head" style="margin-top: 28px;">
+      <h2>Password</h2>
+      <span class="meta">Security</span>
+    </div>
+    <form method="post" class="form-stack">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="password">
+      <div>
+        <label>Current password</label>
+        {{ password_form.old_password }}
+      </div>
+      <div>
+        <label>New password</label>
+        {{ password_form.new_password1 }}
+      </div>
+      <div>
+        <label>Confirm password</label>
+        {{ password_form.new_password2 }}
+      </div>
+      <button type="submit" class="button button-secondary">Update Password</button>
     </form>
   </div>
-</div>
-
+</section>
 {% endblock %}

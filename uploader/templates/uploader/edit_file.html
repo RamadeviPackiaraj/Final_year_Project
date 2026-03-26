@@ -1,38 +1,48 @@
 {% extends 'base.html' %}
-{% load static %}
+{% block title %}Edit File | Secure File Manager{% endblock %}
 {% block content %}
-
-<!-- Animate.css CDN -->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
-
-<div class="container mt-5">
-  <div class="card shadow-lg border-0 animate__animated animate__fadeInDown" style="background: linear-gradient(to right, #dfe9f3, #ffffff); border-radius: 20px;">
-    <div class="card-body px-5 py-4">
-
-      <h3 class="text-center text-primary mb-4">
-        <i class="fas fa-edit me-2"></i>Edit File Details
-      </h3>
-
-      <form method="post" enctype="multipart/form-data" class="animate__animated animate__fadeInUp">
-        {% csrf_token %}
-        <div class="mb-3">
-          {{ form.as_p }}
-        </div>
-        <div class="d-flex justify-content-center gap-3 mt-4">
-          <button type="submit" class="btn btn-success px-4">
-            <i class="fas fa-save me-1"></i> Save Changes
-          </button>
-          <a href="{% url 'uploaded_files' %}" class="btn btn-outline-secondary px-4">
-            <i class="fas fa-arrow-left me-1"></i> Back
-          </a>
-        </div>
-      </form>
-
+<section class="panel auth-shell">
+  <div class="file-meta">
+    <div>
+      <p class="eyebrow">Version-controlled editing</p>
+      <h1>Edit {{ file_obj.display_name }}</h1>
     </div>
+    <span class="tag">Current version v{{ file_obj.version }}</span>
   </div>
-</div>
-
-<!-- FontAwesome for icons -->
-<script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
-
+  <form method="post" enctype="multipart/form-data" class="stack" style="margin-top: 24px;">
+    {% csrf_token %}
+    <div class="field-group">
+      <label>Title</label>
+      {{ form.title }}
+    </div>
+    <div class="field-group">
+      <label>Replace file</label>
+      {{ form.file }}
+    </div>
+    <div class="field-row">
+      <div class="field-group">
+        <label>Compression mode</label>
+        {{ form.compression_mode }}
+      </div>
+      <div class="field-group">
+        <label>Target size</label>
+        {{ form.target_size }}
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field-group">
+        <label>Target unit</label>
+        {{ form.target_unit }}
+      </div>
+      <div class="field-group">
+        <label>Relative path</label>
+        {{ form.relative_path }}
+      </div>
+    </div>
+    <div class="action-row">
+      <button type="submit" class="button button-primary">Save Changes</button>
+      <a href="{% url 'uploaded_files' %}" class="button button-secondary">Back to Files</a>
+    </div>
+  </form>
+</section>
 {% endblock %}

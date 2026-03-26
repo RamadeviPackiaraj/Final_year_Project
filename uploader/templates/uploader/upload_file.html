@@ -1,220 +1,169 @@
+{% extends 'base.html' %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Secure File Upload</title>
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" rel="stylesheet">
-  <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+{% block title %}Upload | Secure File Manager{% endblock %}
+{% block content %}
+<section class="hero-grid">
+  <div class="panel">
+    <p class="eyebrow">Upload</p>
+    <h1>Drop files into a simpler upload flow.</h1>
+    <p class="lead">Choose a file, set a target size if needed, and upload securely.</p>
+  </div>
+  <div class="panel art-card">
+    <img src="{% static 'images/upload-hero.svg' %}" alt="Upload illustration" class="scene-image">
+  </div>
+</section>
 
-  <style>
-    /* ---------- Global Layout ---------- */
-    body {
-      margin: 0;
-      padding: 0;
-      height: 100vh;
-      background: linear-gradient(135deg, #3b8d99, #6b6b83, #aa4b6b);
-      font-family: "Poppins", sans-serif;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-    }
-
-    /* ---------- Floating Circles Background ---------- */
-    .circle {
-      position: absolute;
-      border-radius: 50%;
-      opacity: 0.4;
-      animation: float 10s ease-in-out infinite;
-    }
-
-    .circle:nth-child(1) { width: 200px; height: 200px; top: 5%; left: 10%; background: #00c6ff; animation-delay: 0s; }
-    .circle:nth-child(2) { width: 300px; height: 300px; bottom: 10%; right: 10%; background: #0072ff; animation-delay: 3s; }
-    .circle:nth-child(3) { width: 150px; height: 150px; top: 60%; left: 25%; background: #ff758c; animation-delay: 6s; }
-
-    @keyframes float {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-30px); }
-    }
-
-    /* ---------- Upload Card ---------- */
-    .upload-container {
-      position: relative;
-      background: rgba(255, 255, 255, 0.12);
-      backdrop-filter: blur(25px);
-      border-radius: 25px;
-      padding: 50px 60px;
-      width: 470px;
-      box-shadow: 0 8px 50px rgba(0, 0, 0, 0.3);
-      text-align: center;
-      color: white;
-      animation: fadeIn 1s ease;
-      z-index: 2;
-    }
-
-    .upload-container h2 {
-      font-size: 28px;
-      margin-bottom: 25px;
-      text-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
-      letter-spacing: 1px;
-      font-weight: 600;
-    }
-
-    .upload-container h2 i {
-      margin-right: 8px;
-      color: #00e5ff;
-      animation: pulseIcon 2s infinite;
-    }
-
-    @keyframes pulseIcon {
-      0%, 100% { transform: scale(1); color: #00e5ff; }
-      50% { transform: scale(1.2); color: #76ff03; }
-    }
-
-    /* ---------- Form Styling ---------- */
-    form {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 18px;
-    }
-
-    input[type="file"] {
-      width: 100%;
-      padding: 14px;
-      border: 2px dashed rgba(255, 255, 255, 0.5);
-      border-radius: 15px;
-      background: rgba(255, 255, 255, 0.1);
-      color: #fff;
-      font-size: 14px;
-      cursor: pointer;
-      transition: 0.3s ease;
-    }
-
-    input[type="file"]:hover {
-      background: rgba(255, 255, 255, 0.25);
-      border-color: #00e5ff;
-    }
-
-    /* ---------- Upload Button ---------- */
-    button {
-      background: linear-gradient(135deg, #43cea2, #185a9d);
-      color: #fff;
-      border: none;
-      border-radius: 25px;
-      padding: 12px 35px;
-      font-size: 16px;
-      font-weight: 600;
-      letter-spacing: 1px;
-      cursor: pointer;
-      transition: all 0.4s ease;
-      box-shadow: 0 5px 20px rgba(24, 90, 157, 0.5);
-    }
-
-    button:hover {
-      transform: translateY(-3px) scale(1.05);
-      box-shadow: 0 10px 25px rgba(24, 90, 157, 0.8);
-      background: linear-gradient(135deg, #42a5f5, #0d47a1);
-    }
-
-    /* ---------- Drop Zone ---------- */
-    #drop_zone {
-      margin-top: 30px;
-      padding: 45px 25px;
-      border: 2px dashed rgba(255, 255, 255, 0.7);
-      border-radius: 20px;
-      background: rgba(255, 255, 255, 0.08);
-      font-size: 18px;
-      font-weight: 500;
-      transition: 0.4s;
-      animation: glow 3s infinite alternate;
-    }
-
-    #drop_zone:hover {
-      background: rgba(255, 255, 255, 0.2);
-      transform: scale(1.03);
-      border-color: #00e5ff;
-    }
-
-    #drop_zone i {
-      font-size: 45px;
-      color: #00e5ff;
-      margin-bottom: 10px;
-    }
-
-    @keyframes glow {
-      from { box-shadow: 0 0 15px rgba(255, 255, 255, 0.3); }
-      to { box-shadow: 0 0 35px rgba(0, 229, 255, 0.7); }
-    }
-
-    /* ---------- Footer ---------- */
-    .footer {
-      margin-top: 20px;
-      font-size: 13px;
-      color: #e0f7fa;
-      opacity: 0.8;
-      letter-spacing: 0.5px;
-    }
-
-    /* ---------- Responsive ---------- */
-    @media (max-width: 520px) {
-      .upload-container {
-        width: 90%;
-        padding: 35px 25px;
-      }
-    }
-  </style>
-</head>
-
-<body>
-  <!-- Background Floating Elements -->
-  <div class="circle"></div>
-  <div class="circle"></div>
-  <div class="circle"></div>
-
-  <!-- Upload Container -->
-  <div class="upload-container animate__animated animate__zoomIn">
-    <h2><i class="fas fa-cloud-upload-alt"></i> Secure File Uploader</h2>
-
-    <form method="post" enctype="multipart/form-data">
+<section class="split-grid" style="margin-top: 24px;">
+  <div class="panel">
+    <div class="section-head">
+      <h2>Upload File</h2>
+      <span class="meta">Secure and compressed</span>
+    </div>
+    <form method="post" enctype="multipart/form-data" class="form-stack" id="uploadForm">
       {% csrf_token %}
-      {{ form.as_p }}
-      <button type="submit"><i class="fas fa-upload"></i> Upload File</button>
+      <div>
+        <label>Title</label>
+        {{ form.title }}
+      </div>
+
+      <div class="dropzone" id="dropzone">
+        <div class="file-card-title"><i class="bi bi-cloud-arrow-up"></i> Drag and drop here</div>
+        <p class="meta">or choose a file manually</p>
+        {{ form.file }}
+        {{ form.relative_path }}
+      </div>
+
+      <div class="field-grid">
+        <div>
+          <label>Compression</label>
+          {{ form.compression_mode }}
+        </div>
+        <div>
+          <label>Target size</label>
+          {{ form.target_size }}
+        </div>
+      </div>
+
+      <div class="field-grid">
+        <div>
+          <label>Unit</label>
+          {{ form.target_unit }}
+        </div>
+        <div>
+          <label>Folder</label>
+          {{ form.folder_name }}
+        </div>
+      </div>
+
+      <div>
+        <div class="section-head" style="margin-bottom: 10px;">
+          <span class="file-card-title"><i class="bi bi-bar-chart"></i> Progress</span>
+          <span id="progressLabel" class="meta">Waiting</span>
+        </div>
+        <div class="progress"><div class="progress-bar" id="uploadProgress"></div></div>
+      </div>
+
+      <div class="row-actions">
+        <button type="submit" class="button button-primary"><i class="bi bi-lock"></i> Upload</button>
+        <button type="button" class="button button-ghost" id="previewCompression"><i class="bi bi-magic"></i> Preview Compression</button>
+      </div>
     </form>
-
-    <div id="drop_zone" class="animate__animated animate__pulse animate__infinite">
-      <i class="fas fa-cloud-arrow-up"></i><br>
-      Drag & Drop Your Files Here
-    </div>
-
-    <div class="footer">
-      <i class="fas fa-shield-alt"></i> 100% Encrypted & Secure Transfer
-    </div>
   </div>
 
-  <script>
-    const dropZone = document.getElementById('drop_zone');
-    dropZone.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      dropZone.style.borderColor = '#00e5ff';
-      dropZone.style.background = 'rgba(255,255,255,0.25)';
-    });
+  <div class="panel">
+    <div class="section-head">
+      <h2>Preview</h2>
+      <span class="meta">Live details</span>
+    </div>
+    <div class="compact-list">
+      <div class="compact-row">
+        <div>
+          <div class="file-card-title"><i class="bi bi-file-earmark"></i> File</div>
+          <div id="filePreview" class="meta">No file selected</div>
+        </div>
+      </div>
+      <div class="compact-row">
+        <div>
+          <div class="file-card-title"><i class="bi bi-arrows-collapse"></i> Compression</div>
+          <div id="compressionResult" class="meta">Preview compression to see expected output.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
 
-    dropZone.addEventListener('dragleave', () => {
-      dropZone.style.borderColor = 'rgba(255,255,255,0.7)';
-      dropZone.style.background = 'rgba(255,255,255,0.08)';
-    });
+{% block extra_scripts %}
+<script>
+  const form = document.getElementById("uploadForm");
+  const fileInput = document.getElementById("id_file");
+  const relativePathInput = document.getElementById("id_relative_path");
+  const dropzone = document.getElementById("dropzone");
+  const progressBar = document.getElementById("uploadProgress");
+  const progressLabel = document.getElementById("progressLabel");
+  const filePreview = document.getElementById("filePreview");
+  const compressionResult = document.getElementById("compressionResult");
 
-    dropZone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      const files = e.dataTransfer.files;
-      const input = document.querySelector('input[type="file"]');
-      const dataTransfer = new DataTransfer();
-      for (let i = 0; i < files.length; i++) dataTransfer.items.add(files[i]);
-      input.files = dataTransfer.files;
-      dropZone.innerHTML = `<i class="fas fa-check-circle" style="color:#76ff03;"></i> ${files.length} file(s) added!`;
+  function updatePreview(file) {
+    if (!file) return;
+    const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+    filePreview.textContent = `${file.name} | ${sizeMB} MB | ${file.type || "unknown type"}`;
+    progressLabel.textContent = "Ready";
+  }
+
+  fileInput.addEventListener("change", (event) => {
+    const file = event.target.files[0];
+    if (file && file.webkitRelativePath) relativePathInput.value = file.webkitRelativePath;
+    updatePreview(file);
+  });
+
+  ["dragenter", "dragover"].forEach((eventName) => {
+    dropzone.addEventListener(eventName, (event) => {
+      event.preventDefault();
+      dropzone.classList.add("is-dragging");
     });
-  </script>
-</body>
-</html>
+  });
+
+  ["dragleave", "drop"].forEach((eventName) => {
+    dropzone.addEventListener(eventName, (event) => {
+      event.preventDefault();
+      dropzone.classList.remove("is-dragging");
+    });
+  });
+
+  dropzone.addEventListener("drop", (event) => {
+    const file = event.dataTransfer.files[0];
+    if (!file) return;
+    fileInput.files = event.dataTransfer.files;
+    if (file.webkitRelativePath) relativePathInput.value = file.webkitRelativePath;
+    updatePreview(file);
+  });
+
+  document.getElementById("previewCompression").addEventListener("click", async () => {
+    const file = fileInput.files[0];
+    if (!file) {
+      compressionResult.textContent = "Choose a file first.";
+      return;
+    }
+    const payload = new FormData();
+    payload.append("csrfmiddlewaretoken", document.querySelector("[name=csrfmiddlewaretoken]").value);
+    payload.append("file", file);
+    payload.append("target_size", document.getElementById("id_target_size").value);
+    payload.append("target_unit", document.getElementById("id_target_unit").value);
+    payload.append("compression_mode", document.getElementById("id_compression_mode").value);
+    compressionResult.textContent = "Checking...";
+    const response = await fetch("{% url 'compress_api' %}", { method: "POST", body: payload });
+    const result = await response.json();
+    if (response.ok) {
+      compressionResult.textContent = `Before ${ (result.before_size / (1024 * 1024)).toFixed(2) } MB | After ${ (result.after_size / (1024 * 1024)).toFixed(2) } MB | Saved ${ (result.saved_bytes / (1024 * 1024)).toFixed(2) } MB`;
+    } else {
+      compressionResult.textContent = result.error || "Compression preview failed.";
+    }
+  });
+
+  form.addEventListener("submit", () => {
+    progressBar.style.width = "100%";
+    progressLabel.textContent = "Uploading";
+  });
+</script>
+{% endblock %}
