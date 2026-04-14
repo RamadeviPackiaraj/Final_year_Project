@@ -1,0 +1,307 @@
+{% extends 'base.html' %}
+{% block title %}Chat | SecureVault{% endblock %}
+{% block extra_head %}
+<style>
+  .chat-layout {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: minmax(280px, 0.34fr) minmax(0, 0.66fr);
+    align-items: start;
+  }
+
+  .chat-card {
+    border-radius: 24px;
+    border: 1px solid rgba(226, 232, 240, 0.95);
+    background: rgba(255, 255, 255, 0.96);
+    padding: 18px;
+    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.06);
+  }
+
+  .chat-rooms {
+    display: grid;
+    gap: 10px;
+  }
+
+  .chat-room-link {
+    display: block;
+    border-radius: 18px;
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    background: #fff;
+    padding: 14px;
+  }
+
+  .chat-room-link-active {
+    border-color: rgba(194, 65, 12, 0.28);
+    background: #fff7ed;
+  }
+
+  .chat-stream {
+    display: grid;
+    gap: 10px;
+    min-height: 420px;
+    max-height: 62vh;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .chat-bubble {
+    max-width: 78%;
+    border-radius: 20px;
+    padding: 12px 14px;
+    background: #f8fafc;
+    color: #334155;
+  }
+
+  .chat-bubble-own {
+    margin-left: auto;
+    background: linear-gradient(135deg, #c2410c 0%, #ea580c 100%);
+    color: #fff;
+  }
+
+  .chat-bubble-meta {
+    margin-top: 6px;
+    font-size: 0.75rem;
+    opacity: 0.72;
+  }
+
+  .chat-compose {
+    display: grid;
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  @media (max-width: 1023px) {
+    .chat-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+{% block content %}
+<section class="grid gap-4">
+  {% if is_admin_workspace %}
+    {% include 'uploader/partials/page_header.html' with eyebrow='Support chat' title='Realtime admin messaging' description='Join member rooms, answer questions live, and keep support conversations inside the admin workflow.' %}
+  {% else %}
+    {% include 'uploader/partials/page_header.html' with eyebrow='Support chat' title='Talk to the admin team' description='Messages in this room update live with websockets, so you can keep the conversation moving without refreshing.' %}
+  {% endif %}
+
+  <div class="chat-layout">
+    <aside class="chat-card">
+      <div class="app-section-head mb-4">
+        <div>
+          <h2 class="app-section-title">{% if is_admin_workspace %}Rooms{% else %}Your room{% endif %}</h2>
+          <p class="mt-1 text-sm text-slate-500">{% if is_admin_workspace %}Pick a member conversation to respond in real time.{% else %}This secure channel is shared with admins only.{% endif %}</p>
+        </div>
+      </div>
+      <div class="chat-rooms">
+        {% for room in chat_rooms %}
+          <a href="{% url 'chat_workspace' %}{% if is_admin_workspace %}?room={{ room.id }}{% endif %}" class="chat-room-link {% if selected_room and room.id == selected_room.id %}chat-room-link-active{% endif %}">
+            <p class="text-sm font-semibold text-slate-900">{% if is_admin_workspace %}{{ room.user.profile.display_name|default:room.user.username }}{% else %}Admin support{% endif %}</p>
+            <p class="mt-1 text-xs text-slate-500">{{ room.topic }}</p>
+            <p class="mt-2 text-xs text-slate-400">{{ room.last_message_at|date:"M d, H:i"|default:"No messages yet" }}</p>
+          </a>
+        {% empty %}
+          <div class="rounded-2xl border border-dashed border-slate-300 px-4 py-6 text-sm text-slate-500">No chat rooms are available yet.</div>
+        {% endfor %}
+      </div>
+    </aside>
+
+    <section class="chat-card">
+      {% if selected_room %}
+        <div class="app-section-head mb-4">
+          <div>
+            <h2 class="app-section-title">{% if is_admin_workspace %}{{ selected_room.user.profile.display_name|default:selected_room.user.username }}{% else %}Admin support{% endif %}</h2>
+            <p class="mt-1 text-sm text-slate-500">Room status: {{ selected_room.get_status_display }}{% if selected_room.assigned_admin %} | Assigned to {{ selected_room.assigned_admin.get_full_name|default:selected_room.assigned_admin.username }}{% endif %}</p>
+          </div>
+        </div>
+
+        <div id="chatStream" class="chat-stream">
+          {% for item in chat_messages %}
+            <div class="chat-bubble {% if item.sender_id == request.user.id %}chat-bubble-own{% endif %}">
+              <div>{{ item.message|linebreaksbr }}</div>
+              <div class="chat-bubble-meta">{{ item.sender.get_full_name|default:item.sender.username }} | {{ item.created_at|date:"M d, H:i" }}</div>
+            </div>
+          {% empty %}
+            <div class="rounded-2xl border border-dashed border-slate-300 px-4 py-6 text-sm text-slate-500">No messages yet. Start the conversation below.</div>
+          {% endfor %}
+        </div>
+
+        <div class="chat-compose">
+          <textarea id="chatMessageInput" rows="4" class="app-form-control app-form-textarea" placeholder="Write a message..."></textarea>
+          <div class="flex items-center gap-3">
+            <button type="button" id="chatSendButton" class="app-btn app-btn-primary">Send message</button>
+            <span id="chatStatus" class="text-sm text-slate-500">Connecting...</span>
+          </div>
+        </div>
+      {% else %}
+        <div class="rounded-2xl border border-dashed border-slate-300 px-4 py-10 text-sm text-slate-500">Choose a room to start chatting.</div>
+      {% endif %}
+    </section>
+  </div>
+</section>
+{% endblock %}
+{% block extra_scripts %}
+{% if selected_room %}
+<script>
+  const roomId = "{{ selected_room.id }}";
+  const chatMessagesUrl = "{% url 'chat_messages_api' selected_room.id %}";
+  const chatSendUrl = "{% url 'chat_send_api' selected_room.id %}";
+  const chatStream = document.getElementById("chatStream");
+  const chatInput = document.getElementById("chatMessageInput");
+  const chatButton = document.getElementById("chatSendButton");
+  const chatStatus = document.getElementById("chatStatus");
+  const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+  let socket = null;
+  let socketLive = false;
+  let pollTimer = null;
+
+  function getCookie(name) {
+    const cookieValue = `; ${document.cookie}`;
+    const parts = cookieValue.split(`; ${name}=`);
+    if (parts.length === 2) return parts.pop().split(";").shift();
+    return "";
+  }
+
+  const csrfToken = getCookie("csrftoken");
+
+  function escapeHtml(value) {
+    return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function removeEmptyState() {
+    const emptyState = chatStream.querySelector(".rounded-2xl");
+    if (emptyState) emptyState.remove();
+  }
+
+  function appendMessage(payload) {
+    removeEmptyState();
+    const bubble = document.createElement("div");
+    bubble.className = "chat-bubble" + (payload.sender_username === "{{ request.user.username }}" ? " chat-bubble-own" : "");
+    bubble.innerHTML = `
+      <div>${escapeHtml(payload.message).replace(/\n/g, "<br>")}</div>
+      <div class="chat-bubble-meta">${escapeHtml(payload.sender)} | ${escapeHtml(payload.created_at)}</div>
+    `;
+    chatStream.appendChild(bubble);
+    chatStream.scrollTop = chatStream.scrollHeight;
+  }
+
+  function renderMessages(messages) {
+    if (!messages.length) {
+      chatStream.innerHTML = '<div class="rounded-2xl border border-dashed border-slate-300 px-4 py-6 text-sm text-slate-500">No messages yet. Start the conversation below.</div>';
+      return;
+    }
+
+    chatStream.innerHTML = messages.map((payload) => `
+      <div class="chat-bubble${payload.sender_username === "{{ request.user.username }}" ? " chat-bubble-own" : ""}">
+        <div>${escapeHtml(payload.message).replace(/\n/g, "<br>")}</div>
+        <div class="chat-bubble-meta">${escapeHtml(payload.sender)} | ${escapeHtml(payload.created_at)}</div>
+      </div>
+    `).join("");
+    chatStream.scrollTop = chatStream.scrollHeight;
+  }
+
+  async function refreshMessages() {
+    const response = await fetch(chatMessagesUrl, { headers: { "X-Requested-With": "XMLHttpRequest" } });
+    if (!response.ok) {
+      throw new Error("Unable to load chat messages.");
+    }
+    const data = await response.json();
+    renderMessages(data.messages || []);
+  }
+
+  async function sendViaHttp(message) {
+    const response = await fetch(chatSendUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRFToken": csrfToken,
+      },
+      body: JSON.stringify({ message }),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.error || "Unable to send message.");
+    }
+    return data.message;
+  }
+
+  function startPolling() {
+    if (pollTimer) return;
+    pollTimer = window.setInterval(async () => {
+      if (!socketLive) {
+        try {
+          await refreshMessages();
+        } catch (error) {
+          chatStatus.textContent = error.message;
+        }
+      }
+    }, 4000);
+  }
+
+  function initSocket() {
+    try {
+      socket = new WebSocket(`${protocol}://${window.location.host}/ws/chat/${roomId}/`);
+    } catch (error) {
+      chatStatus.textContent = "Fallback mode";
+      startPolling();
+      return;
+    }
+
+    socket.addEventListener("open", () => {
+      socketLive = true;
+      chatStatus.textContent = "Live";
+    });
+
+    socket.addEventListener("close", () => {
+      socketLive = false;
+      chatStatus.textContent = "Fallback mode";
+      startPolling();
+    });
+
+    socket.addEventListener("error", () => {
+      socketLive = false;
+      chatStatus.textContent = "Fallback mode";
+      startPolling();
+    });
+
+    socket.addEventListener("message", (event) => {
+      appendMessage(JSON.parse(event.data));
+    });
+  }
+
+  async function sendMessage() {
+    const message = chatInput.value.trim();
+    if (!message) return;
+    chatButton.disabled = true;
+    chatStatus.textContent = socketLive ? "Sending..." : "Sending via fallback...";
+
+    try {
+      if (socketLive && socket && socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ message }));
+      } else {
+        const payload = await sendViaHttp(message);
+        appendMessage(payload);
+      }
+      chatInput.value = "";
+      chatStatus.textContent = socketLive ? "Live" : "Fallback mode";
+    } catch (error) {
+      chatStatus.textContent = error.message;
+    } finally {
+      chatButton.disabled = false;
+    }
+  }
+
+  chatButton.addEventListener("click", sendMessage);
+
+  chatInput.addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      sendMessage();
+    }
+  });
+
+  initSocket();
+  startPolling();
+  chatStream.scrollTop = chatStream.scrollHeight;
+</script>
+{% endif %}
+{% endblock %}

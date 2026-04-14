@@ -1,0 +1,22 @@
+<div class="app-field {% if span %}{{ span }}{% endif %}">
+  <label for="{{ field.id_for_label }}" class="app-label">
+    {% if icon %}
+      <i data-lucide="{{ icon }}" class="h-4 w-4"></i>
+    {% endif %}
+    {{ label|default:field.label }}
+  </label>
+  <div class="app-input-shell {% if textarea %}app-input-shell-textarea{% endif %}">
+    {% if icon %}
+      <span class="app-input-icon">
+        <i data-lucide="{{ icon }}" class="h-4 w-4"></i>
+      </span>
+    {% endif %}
+    {{ field }}
+  </div>
+  {% if hint %}
+    <p class="app-field-hint">{{ hint }}</p>
+  {% endif %}
+  {% if field.errors %}
+    <p class="app-field-error">{{ field.errors|striptags }}</p>
+  {% endif %}
+</div>

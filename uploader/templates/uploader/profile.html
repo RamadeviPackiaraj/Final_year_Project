@@ -1,102 +1,423 @@
 {% extends 'base.html' %}
-{% block title %}Profile | Secure File Manager{% endblock %}
-{% block content %}
-<section class="split-grid">
-  <div class="panel">
-    <p class="eyebrow">Profile</p>
-    <h1>{{ request.user.profile.display_name|default:request.user.username }}</h1>
-    <p class="lead">{{ request.user.email }}</p>
+{% block title %}Profile | SecureVault{% endblock %}
+{% block extra_head %}
+<style>
+  .settings-page {
+    display: grid;
+    gap: 14px;
+  }
 
-    <section class="stats-row" style="margin-top: 24px;">
-      <div class="stat-card">
-        <span><i class="bi bi-calendar3"></i> Joined</span>
-        <strong>{{ request.user.date_joined|date:"M Y" }}</strong>
+  .settings-hero,
+  .settings-card,
+  .settings-stat,
+  .settings-tab {
+    border-radius: 24px;
+    border: 1px solid #efc9a8;
+    background: rgba(255, 255, 255, 0.96);
+  }
+
+  .settings-hero {
+    background: linear-gradient(180deg, #fffaf5 0%, #fff4ea 100%);
+    padding: 20px 24px;
+  }
+
+  .settings-hero-copy {
+    margin-top: 8px;
+    max-width: 620px;
+    color: #64748b;
+  }
+
+  .settings-top {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: 1.2fr 0.8fr;
+  }
+
+  .settings-stats {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .settings-stat {
+    padding: 16px 18px;
+  }
+
+  .settings-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #64748b;
+  }
+
+  .settings-value {
+    margin-top: 10px;
+    font-size: 1.8rem;
+    font-weight: 800;
+    line-height: 1.05;
+    color: #111827;
+  }
+
+  .settings-meta {
+    margin-top: 6px;
+    font-size: 0.82rem;
+    color: #64748b;
+  }
+
+  .settings-tab-grid {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .settings-tab {
+    padding: 16px 18px;
+    text-align: left;
+    transition: all 160ms ease;
+  }
+
+  .settings-tab.is-active {
+    background: linear-gradient(180deg, #fffaf5 0%, #fff4ea 100%);
+    box-shadow: 0 10px 24px rgba(194, 65, 12, 0.08);
+  }
+
+  .settings-tab-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #111827;
+  }
+
+  .settings-tab-copy {
+    margin-top: 6px;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: #64748b;
+  }
+
+  .settings-panel-wrap {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1.1fr) minmax(280px, 0.9fr);
+    align-items: start;
+  }
+
+  .settings-card {
+    padding: 18px;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.05);
+  }
+
+  .settings-card-muted {
+    background: linear-gradient(180deg, #fffaf5 0%, #fff4ea 100%);
+  }
+
+  .settings-section {
+    display: none;
+  }
+
+  .settings-section.is-active {
+    display: block;
+  }
+
+  .settings-section-head {
+    margin-bottom: 14px;
+  }
+
+  .settings-title {
+    margin-top: 6px;
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1.15;
+    color: #111827;
+  }
+
+  .settings-copy {
+    margin-top: 4px;
+    font-size: 0.88rem;
+    color: #64748b;
+  }
+
+  .settings-form {
+    display: grid;
+    gap: 14px;
+  }
+
+  .settings-field-grid {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .settings-button-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .settings-note-list {
+    display: grid;
+    gap: 10px;
+  }
+
+  .settings-note {
+    border-radius: 18px;
+    border: 1px solid #f3d7bf;
+    background: white;
+    padding: 14px;
+  }
+
+  .settings-note-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #111827;
+  }
+
+  .settings-note-copy {
+    margin-top: 6px;
+    font-size: 0.82rem;
+    line-height: 1.55;
+    color: #64748b;
+  }
+
+  .settings-activity-list {
+    display: grid;
+    gap: 10px;
+  }
+
+  .settings-activity-item {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: 12px;
+    border-radius: 18px;
+    border: 1px solid #f3d7bf;
+    background: #fffaf6;
+    padding: 12px 14px;
+  }
+
+  .settings-activity-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #111827;
+  }
+
+  .settings-activity-copy {
+    margin-top: 4px;
+    font-size: 0.82rem;
+    color: #64748b;
+  }
+
+  .settings-activity-time {
+    font-size: 0.75rem;
+    color: #94a3b8;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 1279px) {
+    .settings-top,
+    .settings-panel-wrap,
+    .settings-stats,
+    .settings-tab-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .settings-field-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+{% block content %}
+<section class="settings-page">
+  <div class="settings-top">
+    <div class="settings-hero">
+      <p class="app-eyebrow mb-0">Settings</p>
+      <h1 class="settings-title">{{ request.user.profile.display_name|default:request.user.username }}</h1>
+      <p class="settings-hero-copy">{{ request.user.email }}</p>
+    </div>
+    <div class="settings-stats">
+      <article class="settings-stat">
+        <p class="settings-label">Joined</p>
+        <p class="settings-value">{{ request.user.date_joined|date:"M Y" }}</p>
+        <p class="settings-meta">Workspace member since</p>
+      </article>
+      <article class="settings-stat">
+        <p class="settings-label">Storage used</p>
+        <p class="settings-value">{{ storage.used_bytes|filesizeformat }}</p>
+        <p class="settings-meta">Protected data in use</p>
+      </article>
+      <article class="settings-stat">
+        <p class="settings-label">Saved</p>
+        <p class="settings-value">{{ storage.saved_bytes|filesizeformat }}</p>
+        <p class="settings-meta">Recovered by compression</p>
+      </article>
+    </div>
+  </div>
+
+  <div class="settings-tab-grid" data-settings-tabs>
+    <button type="button" class="settings-tab is-active" data-target="profile-summary">
+      <div class="settings-tab-title">View profile</div>
+      <p class="settings-tab-copy">See your account summary and recent workspace actions.</p>
+    </button>
+    <button type="button" class="settings-tab" data-target="profile-edit">
+      <div class="settings-tab-title">Edit profile</div>
+      <p class="settings-tab-copy">Update name, email, bio, and storage preferences.</p>
+    </button>
+    <button type="button" class="settings-tab" data-target="profile-password">
+      <div class="settings-tab-title">Update password</div>
+      <p class="settings-tab-copy">Change credentials without mixing it into the profile form.</p>
+    </button>
+  </div>
+
+  <div class="settings-panel-wrap">
+    <section class="settings-card">
+      <div id="profile-summary" class="settings-section is-active">
+        <div class="settings-section-head">
+          <p class="app-eyebrow mb-0">Overview</p>
+          <h2 class="settings-title text-[1.45rem]">Profile snapshot</h2>
+          <p class="settings-copy">Only the essentials, so the page stays readable.</p>
+        </div>
+        <div class="settings-note-list">
+          <div class="settings-note">
+            <p class="settings-note-title">Display name</p>
+            <p class="settings-note-copy">{{ request.user.profile.display_name|default:request.user.username }}</p>
+          </div>
+          <div class="settings-note">
+            <p class="settings-note-title">Email</p>
+            <p class="settings-note-copy">{{ request.user.email }}</p>
+          </div>
+          <div class="settings-note">
+            <p class="settings-note-title">Storage quota</p>
+            <p class="settings-note-copy">{{ request.user.profile.storage_quota_bytes|filesizeformat }} available for this workspace.</p>
+          </div>
+          <div class="settings-note">
+            <p class="settings-note-title">Bio</p>
+            <p class="settings-note-copy">{{ request.user.profile.bio|default:"No bio added yet." }}</p>
+          </div>
+        </div>
       </div>
-      <div class="stat-card">
-        <span><i class="bi bi-hdd"></i> Used</span>
-        <strong>{{ storage.used_bytes|filesizeformat }}</strong>
+
+      <div id="profile-edit" class="settings-section">
+        <div class="settings-section-head">
+          <p class="app-eyebrow mb-0">Personal details</p>
+          <h2 class="settings-title text-[1.45rem]">Edit profile</h2>
+          <p class="settings-copy">A denser form layout with less filler and less scrolling.</p>
+        </div>
+        <form method="post" class="settings-form">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="profile">
+          <div class="settings-field-grid">
+            <div>
+              <label for="id_first_name" class="mb-2 block text-sm font-semibold text-[#334155]">First name</label>
+              {{ profile_form.first_name }}
+            </div>
+            <div>
+              <label for="id_last_name" class="mb-2 block text-sm font-semibold text-[#334155]">Last name</label>
+              {{ profile_form.last_name }}
+            </div>
+          </div>
+          <div class="settings-field-grid">
+            <div>
+              <label for="id_display_name" class="mb-2 block text-sm font-semibold text-[#334155]">Display name</label>
+              {{ profile_form.display_name }}
+            </div>
+            <div>
+              <label for="id_email" class="mb-2 block text-sm font-semibold text-[#334155]">Email</label>
+              {{ profile_form.email }}
+            </div>
+          </div>
+          <div class="settings-field-grid">
+            <div>
+              <label for="id_storage_quota_mb" class="mb-2 block text-sm font-semibold text-[#334155]">Storage quota (MB)</label>
+              {{ profile_form.storage_quota_mb }}
+            </div>
+            <div>
+              <label for="id_bio" class="mb-2 block text-sm font-semibold text-[#334155]">Bio</label>
+              {{ profile_form.bio }}
+            </div>
+          </div>
+          <div class="settings-button-row">
+            <button type="submit" class="app-btn app-btn-primary">
+              <i data-lucide="save" class="h-4 w-4"></i>
+              Save profile
+            </button>
+          </div>
+        </form>
       </div>
-      <div class="stat-card">
-        <span><i class="bi bi-arrows-collapse"></i> Saved</span>
-        <strong>{{ storage.saved_bytes|filesizeformat }}</strong>
+
+      <div id="profile-password" class="settings-section">
+        <div class="settings-section-head">
+          <p class="app-eyebrow mb-0">Security</p>
+          <h2 class="settings-title text-[1.45rem]">Update password</h2>
+          <p class="settings-copy">Keep password changes separate from profile editing.</p>
+        </div>
+        <form method="post" class="settings-form">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="password">
+          <div>
+            <label for="id_old_password" class="mb-2 block text-sm font-semibold text-[#334155]">Current password</label>
+            {{ password_form.old_password }}
+          </div>
+          <div class="settings-field-grid">
+            <div>
+              <label for="id_new_password1" class="mb-2 block text-sm font-semibold text-[#334155]">New password</label>
+              {{ password_form.new_password1 }}
+            </div>
+            <div>
+              <label for="id_new_password2" class="mb-2 block text-sm font-semibold text-[#334155]">Confirm password</label>
+              {{ password_form.new_password2 }}
+            </div>
+          </div>
+          <div class="settings-button-row">
+            <button type="submit" class="app-btn app-btn-primary">
+              <i data-lucide="shield-check" class="h-4 w-4"></i>
+              Update password
+            </button>
+          </div>
+        </form>
       </div>
     </section>
 
-    <div class="panel" style="margin-top: 24px; padding: 22px;">
-      <div class="section-head">
-        <h3>Recent Activity</h3>
-        <span class="meta">Latest</span>
+    <aside class="settings-card settings-card-muted">
+      <div class="settings-section-head">
+        <p class="app-eyebrow mb-0">Activity</p>
+        <h2 class="settings-title text-[1.45rem]">Recent actions</h2>
+        <p class="settings-copy">A short list of your latest account-related activity.</p>
       </div>
-      <div class="compact-list">
+      <div class="settings-activity-list">
         {% for item in recent_activity %}
-          <div class="compact-row">
+          <div class="settings-activity-item">
             <div>
-              <div class="file-card-title"><i class="bi bi-clock-history"></i> {{ item.get_action_display }}</div>
-              <div class="meta">{{ item.uploaded_file.display_name|default:"Workspace event" }}</div>
+              <p class="settings-activity-title">{{ item.get_action_display }}</p>
+              <p class="settings-activity-copy">{{ item.uploaded_file.display_name|default:"Workspace event" }}</p>
             </div>
-            <span class="meta">{{ item.created_at|date:"M d" }}</span>
+            <span class="settings-activity-time">{{ item.created_at|date:"M d" }}</span>
           </div>
         {% empty %}
-          <div class="meta">No activity yet.</div>
+          <div class="settings-note">
+            <p class="settings-note-copy">No activity yet. Recent actions will appear here.</p>
+          </div>
         {% endfor %}
       </div>
-    </div>
-  </div>
-
-  <div class="panel">
-    <div class="section-head">
-      <h2>Edit Profile</h2>
-      <span class="meta">Account settings</span>
-    </div>
-    <form method="post" class="form-stack">
-      {% csrf_token %}
-      <input type="hidden" name="action" value="profile">
-      <div class="field-grid">
-        <div>
-          <label>First name</label>
-          {{ profile_form.first_name }}
-        </div>
-        <div>
-          <label>Last name</label>
-          {{ profile_form.last_name }}
-        </div>
-      </div>
-      <div>
-        <label>Display name</label>
-        {{ profile_form.display_name }}
-      </div>
-      <div>
-        <label>Email</label>
-        {{ profile_form.email }}
-      </div>
-      <div>
-        <label>Bio</label>
-        {{ profile_form.bio }}
-      </div>
-      <button type="submit" class="button button-primary">Save</button>
-    </form>
-
-    <div class="section-head" style="margin-top: 28px;">
-      <h2>Password</h2>
-      <span class="meta">Security</span>
-    </div>
-    <form method="post" class="form-stack">
-      {% csrf_token %}
-      <input type="hidden" name="action" value="password">
-      <div>
-        <label>Current password</label>
-        {{ password_form.old_password }}
-      </div>
-      <div>
-        <label>New password</label>
-        {{ password_form.new_password1 }}
-      </div>
-      <div>
-        <label>Confirm password</label>
-        {{ password_form.new_password2 }}
-      </div>
-      <button type="submit" class="button button-secondary">Update Password</button>
-    </form>
+    </aside>
   </div>
 </section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const tabs = document.querySelectorAll('[data-settings-tabs] .settings-tab');
+  const sections = document.querySelectorAll('.settings-section');
+
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      tabs.forEach((item) => item.classList.remove('is-active'));
+      sections.forEach((section) => section.classList.remove('is-active'));
+      tab.classList.add('is-active');
+      document.getElementById(tab.dataset.target).classList.add('is-active');
+    });
+  });
+</script>
 {% endblock %}

@@ -1,204 +1,454 @@
 {% extends 'base.html' %}
-{% load static %}
-{% block content %}
-
-<!-- Chart.js CDN -->
+{% block title %}Analytics | SecureVault{% endblock %}
+{% block extra_head %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
 <style>
-  /* Main Card */
-  .analytics-card {
-    background: linear-gradient(135deg, #f8fbff, #ffffff);
-    border-radius: 20px;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
-    padding: 35px;
-    transition: all 0.3s ease;
+  .analytics-page {
+    display: grid;
+    gap: 14px;
   }
 
-  .analytics-card:hover {
-    transform: scale(1.01);
+  .analytics-hero {
+    padding: 20px 24px;
   }
 
-  /* Header */
-  .analytics-title {
-    color: #0d47a1;
+  .analytics-hero-copy {
+    max-width: 620px;
+    margin-top: 8px;
+    color: #64748b;
+  }
+
+  .analytics-grid {
+    display: grid;
+    gap: 14px;
+  }
+
+  .analytics-kpis {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .analytics-kpi {
+    border-radius: 22px;
+    border: 1px solid #efc9a8;
+    background: rgba(255, 255, 255, 0.96);
+    padding: 16px 18px;
+  }
+
+  .analytics-label {
+    font-size: 0.72rem;
     font-weight: 700;
-    font-size: 1.6rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #64748b;
+  }
+
+  .analytics-value {
+    margin-top: 10px;
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1;
+    color: #111827;
+  }
+
+  .analytics-meta {
+    margin-top: 8px;
+    font-size: 0.82rem;
+    color: #64748b;
+  }
+
+  .analytics-main {
+    grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+    align-items: start;
+  }
+
+  .analytics-card {
+    border-radius: 26px;
+    border: 1px solid #efc9a8;
+    background: rgba(255, 255, 255, 0.96);
+    padding: 18px;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.05);
+  }
+
+  .analytics-card-muted {
+    background: linear-gradient(180deg, #fffaf5 0%, #fff4ea 100%);
+  }
+
+  .analytics-section-head {
     display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .analytics-title {
+    margin-top: 6px;
+    font-size: 1.85rem;
+    font-weight: 800;
+    line-height: 1.1;
+    color: #111827;
+  }
+
+  .analytics-subtitle {
+    margin-top: 4px;
+    font-size: 0.9rem;
+    color: #64748b;
+  }
+
+  .analytics-chart-shell {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: minmax(0, 0.95fr) minmax(220px, 0.7fr);
     align-items: center;
+  }
+
+  .analytics-chart-box,
+  .analytics-mini-chart-box {
+    border-radius: 22px;
+    border: 1px solid #f3d7bf;
+    background: #fffaf6;
+    padding: 18px;
+  }
+
+  .analytics-chart-box canvas {
+    max-width: 360px;
+    margin: 0 auto;
+  }
+
+  .analytics-list {
+    display: grid;
     gap: 10px;
   }
 
-  .refresh-btn {
-    border-radius: 25px;
-    padding: 6px 15px;
-    font-weight: 500;
-    transition: 0.3s;
-  }
-
-  .refresh-btn:hover {
-    background: #1976d2;
-    color: #fff;
-  }
-
-  /* Stat Cards */
-  .stat-box {
-    border-radius: 15px;
-    padding: 25px 10px;
-    color: #fff;
-    text-align: center;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-    transition: transform 0.3s ease;
-  }
-
-  .stat-box:hover {
-    transform: translateY(-5px);
-  }
-
-  .bg-total { background: linear-gradient(135deg, #43a047, #66bb6a); }
-  .bg-image { background: linear-gradient(135deg, #1e88e5, #42a5f5); }
-  .bg-pdf { background: linear-gradient(135deg, #e53935, #ef5350); }
-  .bg-doc { background: linear-gradient(135deg, #3949ab, #5c6bc0); }
-
-  .stat-box h5 {
-    font-size: 1.1rem;
-    margin-bottom: 10px;
-  }
-
-  .stat-box h3 {
-    font-size: 2rem;
-    margin: 0;
-  }
-
-  /* Chart Section */
-  .chart-container {
-    margin-top: 30px;
-    position: relative;
-    height: 380px;
-    width: 100%;
+  .analytics-list-item {
     display: flex;
-    justify-content: center;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-radius: 18px;
+    border: 1px solid #f3d7bf;
+    background: white;
+    padding: 12px 14px;
   }
 
-  #chartLegend {
-    text-align: center;
-    margin-top: 15px;
+  .analytics-item-name {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #111827;
   }
 
-  @media (max-width: 768px) {
-    .stat-box h3 { font-size: 1.5rem; }
-    .chart-container { height: 300px; }
+  .analytics-item-meta {
+    font-size: 0.78rem;
+    color: #64748b;
+  }
+
+  .analytics-item-value {
+    font-size: 1rem;
+    font-weight: 800;
+    color: #c2410c;
+  }
+
+  .analytics-bottom {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .analytics-progress-list {
+    display: grid;
+    gap: 12px;
+  }
+
+  .analytics-progress-track {
+    margin-top: 8px;
+    height: 9px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #fde7d7;
+  }
+
+  .analytics-progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #fb923c 0%, #ea580c 100%);
+  }
+
+  .analytics-note-grid {
+    display: grid;
+    gap: 10px;
+  }
+
+  .analytics-note {
+    border-radius: 18px;
+    border: 1px solid #f3d7bf;
+    background: white;
+    padding: 14px;
+  }
+
+  .analytics-note-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #111827;
+  }
+
+  .analytics-note-copy {
+    margin-top: 6px;
+    font-size: 0.84rem;
+    line-height: 1.55;
+    color: #64748b;
+  }
+
+  @media (max-width: 1279px) {
+    .analytics-kpis,
+    .analytics-bottom,
+    .analytics-main,
+    .analytics-chart-shell {
+      grid-template-columns: 1fr;
+    }
   }
 </style>
-
-<div class="container mt-4">
-  <div class="card analytics-card animate__animated animate__fadeInUp">
-
-    <!-- Header Section -->
-    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap">
-      <h3 class="analytics-title"><i class="bi bi-graph-up"></i> File Analytics Dashboard</h3>
-      <button id="refreshChart" class="btn btn-outline-primary refresh-btn">
-        <i class="bi bi-arrow-clockwise"></i> Refresh Chart
-      </button>
-    </div>
-
-    <!-- Stat Boxes (Centered) -->
-    <div class="row text-center justify-content-center g-4">
-      <div class="col-6 col-md-3">
-        <div class="stat-box bg-total">
-          <h5>Total Files</h5>
-          <h3>{{ total_files }}</h3>
-        </div>
-      </div>
-      <div class="col-6 col-md-3">
-        <div class="stat-box bg-image">
-          <h5>Images</h5>
-          <h3>{{ image_count }}</h3>
-        </div>
-      </div>
-      <div class="col-6 col-md-3">
-        <div class="stat-box bg-pdf">
-          <h5>PDFs</h5>
-          <h3>{{ pdf_count }}</h3>
-        </div>
-      </div>
-      <div class="col-6 col-md-3">
-        <div class="stat-box bg-doc">
-          <h5>Word Docs</h5>
-          <h3>{{ doc_count }}</h3>
-        </div>
-      </div>
-    </div>
-
-    <hr class="my-4">
-
-    <!-- Chart Section -->
-    <div class="chart-container">
-      <canvas id="fileChart" style="max-width:600px;"></canvas>
-    </div>
-
-    <div id="chartLegend"></div>
+{% endblock %}
+{% block content %}
+<section class="analytics-page">
+  <div class="analytics-card analytics-card-muted analytics-hero">
+    <p class="app-eyebrow mb-0">Analytics</p>
+    <h1 class="analytics-title">Storage at a glance</h1>
+    <p class="analytics-hero-copy">A tighter analytics view with the key counts, storage signals, and file mix on one readable screen.</p>
   </div>
-</div>
 
-<!-- Chart.js Script -->
+  <div class="analytics-grid analytics-kpis">
+    <article class="analytics-kpi">
+      <p class="analytics-label">Total files</p>
+      <p class="analytics-value">{{ total_files }}</p>
+      <p class="analytics-meta">Across your secure library</p>
+    </article>
+    <article class="analytics-kpi">
+      <p class="analytics-label">Images</p>
+      <p class="analytics-value">{{ image_count }}</p>
+      <p class="analytics-meta">Preview-friendly assets</p>
+    </article>
+    <article class="analytics-kpi">
+      <p class="analytics-label">PDFs</p>
+      <p class="analytics-value">{{ pdf_count }}</p>
+      <p class="analytics-meta">Most common document type</p>
+    </article>
+    <article class="analytics-kpi">
+      <p class="analytics-label">Recent uploads</p>
+      <p class="analytics-value">{{ recent_uploads }}</p>
+      <p class="analytics-meta">Added in the last 7 days</p>
+    </article>
+    <article class="analytics-kpi">
+      <p class="analytics-label">Flagged files</p>
+      <p class="analytics-value">{{ sensitive_count }}</p>
+      <p class="analytics-meta">Marked sensitive</p>
+    </article>
+  </div>
+
+  <div class="analytics-grid analytics-main">
+    <section class="analytics-card">
+      <div class="analytics-section-head">
+        <div>
+          <p class="app-eyebrow mb-0">Distribution</p>
+          <h2 class="app-section-title">File mix</h2>
+          <p class="analytics-subtitle">See type balance and storage weight side by side.</p>
+        </div>
+      </div>
+
+      <div class="analytics-chart-shell">
+        <div class="analytics-chart-box">
+          <canvas id="fileChart"></canvas>
+        </div>
+        <div class="analytics-list">
+          <div class="analytics-list-item">
+            <div>
+              <p class="analytics-item-name">Images</p>
+              <p class="analytics-item-meta">PNG, JPG, JPEG, GIF</p>
+            </div>
+            <span class="analytics-item-value">{{ image_count }}</span>
+          </div>
+          <div class="analytics-list-item">
+            <div>
+              <p class="analytics-item-name">PDFs</p>
+              <p class="analytics-item-meta">Portable documents</p>
+            </div>
+            <span class="analytics-item-value">{{ pdf_count }}</span>
+          </div>
+          <div class="analytics-list-item">
+            <div>
+              <p class="analytics-item-name">Word docs</p>
+              <p class="analytics-item-meta">DOC and DOCX</p>
+            </div>
+            <span class="analytics-item-value">{{ doc_count }}</span>
+          </div>
+          <div class="analytics-list-item">
+            <div>
+              <p class="analytics-item-name">Other files</p>
+              <p class="analytics-item-meta">Everything else in storage</p>
+            </div>
+            <span class="analytics-item-value">{{ other_count }}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="analytics-card analytics-card-muted">
+      <div class="analytics-section-head">
+        <div>
+          <p class="app-eyebrow mb-0">Storage</p>
+          <h2 class="app-section-title">Space summary</h2>
+          <p class="analytics-subtitle">Used space versus saved space from compression.</p>
+        </div>
+      </div>
+      <div class="analytics-mini-chart-box">
+        <canvas id="storageChart"></canvas>
+      </div>
+      <div class="analytics-note-grid mt-4">
+        <div class="analytics-note">
+          <p class="analytics-note-title">Used storage</p>
+          <p class="analytics-note-copy">{{ storage.used_bytes|filesizeformat }} currently stored in your workspace.</p>
+        </div>
+        <div class="analytics-note">
+          <p class="analytics-note-title">Compression saved</p>
+          <p class="analytics-note-copy">{{ storage.saved_bytes|filesizeformat }} recovered through optimization.</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="analytics-grid analytics-bottom">
+    <section class="analytics-card">
+      <div class="analytics-section-head">
+        <div>
+          <p class="app-eyebrow mb-0">Breakdown</p>
+          <h2 class="app-section-title">Type comparison</h2>
+          <p class="analytics-subtitle">Compact bars make it easier to compare file groups quickly.</p>
+        </div>
+      </div>
+      <div class="analytics-progress-list">
+        <div>
+          <div class="flex items-center justify-between gap-3 text-sm">
+            <span class="font-semibold text-slate-900">Images</span>
+            <span class="font-bold text-app-primary">{{ image_count }}</span>
+          </div>
+          <div class="analytics-progress-track"><div class="analytics-progress-fill" style="width: {% widthratio image_count total_files|default:1 100 %}%;"></div></div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between gap-3 text-sm">
+            <span class="font-semibold text-slate-900">PDFs</span>
+            <span class="font-bold text-app-primary">{{ pdf_count }}</span>
+          </div>
+          <div class="analytics-progress-track"><div class="analytics-progress-fill" style="width: {% widthratio pdf_count total_files|default:1 100 %}%;"></div></div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between gap-3 text-sm">
+            <span class="font-semibold text-slate-900">Word docs</span>
+            <span class="font-bold text-app-primary">{{ doc_count }}</span>
+          </div>
+          <div class="analytics-progress-track"><div class="analytics-progress-fill" style="width: {% widthratio doc_count total_files|default:1 100 %}%;"></div></div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between gap-3 text-sm">
+            <span class="font-semibold text-slate-900">Other</span>
+            <span class="font-bold text-app-primary">{{ other_count }}</span>
+          </div>
+          <div class="analytics-progress-track"><div class="analytics-progress-fill" style="width: {% widthratio other_count total_files|default:1 100 %}%;"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="analytics-card">
+      <div class="analytics-section-head">
+        <div>
+          <p class="app-eyebrow mb-0">Highlights</p>
+          <h2 class="app-section-title">Quick reading notes</h2>
+          <p class="analytics-subtitle">Only the pieces that help you decide what to do next.</p>
+        </div>
+      </div>
+      <div class="analytics-note-grid">
+        <div class="analytics-note">
+          <p class="analytics-note-title">Document-heavy workspace</p>
+          <p class="analytics-note-copy">{{ pdf_count|add:doc_count }} of {{ total_files }} files are document-based, which means search and summaries should stay useful.</p>
+        </div>
+        <div class="analytics-note">
+          <p class="analytics-note-title">Sensitive review count</p>
+          <p class="analytics-note-copy">{{ sensitive_count }} file{{ sensitive_count|pluralize }} currently need extra review attention.</p>
+        </div>
+        <div class="analytics-note">
+          <p class="analytics-note-title">Recent movement</p>
+          <p class="analytics-note-copy">{{ recent_uploads }} upload{{ recent_uploads|pluralize }} landed in the last 7 days.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
 <script>
-  const totalFiles = {{ total_files }};
   const imageCount = {{ image_count }};
   const pdfCount = {{ pdf_count }};
   const docCount = {{ doc_count }};
+  const otherCount = {{ other_count }};
+  const usedBytes = {{ storage.used_bytes|default:0 }};
+  const savedBytes = {{ storage.saved_bytes|default:0 }};
 
-  const ctx = document.getElementById('fileChart').getContext('2d');
-
-  const chartData = {
-    labels: ['Images', 'PDFs', 'Word Docs'],
-    datasets: [{
-      data: [imageCount, pdfCount, docCount],
-      backgroundColor: [
-        'rgba(30, 136, 229, 0.9)',
-        'rgba(239, 83, 80, 0.9)',
-        'rgba(92, 107, 192, 0.9)'
-      ],
-      borderColor: '#fff',
-      borderWidth: 3,
-      hoverOffset: 15
-    }]
-  };
-
-  let chart = new Chart(ctx, {
+  new Chart(document.getElementById('fileChart').getContext('2d'), {
     type: 'doughnut',
-    data: chartData,
+    data: {
+      labels: ['Images', 'PDFs', 'Word docs', 'Other'],
+      datasets: [{
+        data: [imageCount, pdfCount, docCount, otherCount],
+        backgroundColor: ['#fdba74', '#ea580c', '#c2410c', '#334155'],
+        borderColor: '#fff7f1',
+        borderWidth: 4,
+        hoverOffset: 8
+      }]
+    },
     options: {
       responsive: true,
       plugins: {
-        legend: { display: false },
-        tooltip: {
-          backgroundColor: '#0d47a1',
-          titleColor: '#fff',
-          bodyColor: '#fff'
+        legend: {
+          position: 'bottom',
+          labels: {
+            color: '#64748b',
+            font: { family: 'Inter', size: 12, weight: '700' },
+            padding: 16
+          }
         }
       },
-      cutout: '65%',
-      animation: {
-        animateScale: true,
-        animateRotate: true,
-        duration: 1200
-      }
+      cutout: '62%'
     }
   });
 
-  // Custom legend
-  document.getElementById('chartLegend').innerHTML = `
-    <span style="color:#1e88e5; font-weight:600;">🖼️ Images</span> |
-    <span style="color:#ef5350; font-weight:600;">📄 PDFs</span> |
-    <span style="color:#5c6bc0; font-weight:600;">📝 Word Docs</span>
-  `;
-
-  // Refresh button
-  document.getElementById('refreshChart').addEventListener('click', () => {
-    chart.destroy();
-    chart = new Chart(ctx, chart.config);
+  new Chart(document.getElementById('storageChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: ['Used', 'Saved'],
+      datasets: [{
+        data: [usedBytes, savedBytes],
+        backgroundColor: ['#ea580c', '#fdba74'],
+        borderRadius: 12,
+        maxBarThickness: 42
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: false }
+      },
+      scales: {
+        x: {
+          ticks: {
+            color: '#64748b',
+            font: { family: 'Inter', weight: '700' }
+          },
+          grid: { display: false }
+        },
+        y: {
+          ticks: { display: false },
+          grid: { color: 'rgba(226, 232, 240, 0.6)' },
+          border: { display: false }
+        }
+      }
+    }
   });
 </script>
-
 {% endblock %}

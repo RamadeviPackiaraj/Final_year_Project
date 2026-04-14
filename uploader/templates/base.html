@@ -1,56 +1,214 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="h-full">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}Secure File Manager{% endblock %}</title>
+  <title>{% block title %}SecureVault{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            app: {
+              bg: '#F8FAFC',
+              surface: '#FFFFFF',
+              primary: '#C2410C',
+              accent: '#EA580C',
+              text: '#0F172A',
+              muted: '#64748B',
+              danger: '#B91C1C'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}">
   {% block extra_head %}{% endblock %}
 </head>
-<body>
-  <div class="bg-mesh"></div>
-  <div class="app-shell">
-    <header class="topbar">
-      <a href="{% url 'dashboard' %}" class="brand">
-        <span class="brand-badge">SF</span>
-        <span class="brand-copy">
-          <strong>Secure File Manager</strong>
-          <small>Encrypted personal workspace</small>
-        </span>
-      </a>
-      <nav class="topnav">
-        {% if request.user.is_authenticated %}
-          <a href="{% url 'dashboard' %}" class="nav-pill">Dashboard</a>
-          <a href="{% url 'upload' %}" class="nav-pill">Upload</a>
-          <a href="{% url 'uploaded_files' %}" class="nav-pill">Files</a>
-          <a href="{% url 'profile' %}" class="nav-pill">Profile</a>
-          <form method="post" action="{% url 'logout' %}" class="inline-form">
-            {% csrf_token %}
-            <button type="submit" class="button button-primary">Logout</button>
-          </form>
-        {% else %}
-          <a href="{% url 'login' %}" class="nav-pill">Login</a>
-          <a href="{% url 'register' %}" class="button button-primary">Register</a>
-        {% endif %}
-      </nav>
-    </header>
-
-    <main class="page-wrap">
-      {% if messages %}
-        <div class="flash-stack">
-          {% for message in messages %}
-            <div class="flash flash-{{ message.tags|default:'info' }}">{{ message }}</div>
-          {% endfor %}
+<body class="min-h-full bg-app-bg font-sans text-app-text antialiased">
+  {% if request.user.is_authenticated %}
+    <div class="app-shell lg:flex">
+      <aside class="app-sidebar hidden lg:flex lg:min-h-screen lg:flex-col">
+        <div class="app-sidebar-brand">
+          <div class="app-sidebar-brandmark">
+            <i data-lucide="shield" class="h-5 w-5"></i>
+          </div>
+          <div>
+            <p class="app-sidebar-title">SecureVault</p>
+            <p class="app-sidebar-copy">Secure file workspace</p>
+          </div>
         </div>
-      {% endif %}
-      {% block content %}{% endblock %}
-    </main>
-  </div>
+
+        <nav class="flex-1 px-4 pb-4">
+          <div class="space-y-1">
+            <a href="{% url 'dashboard' %}" class="sidebar-link {% if request.resolver_match.url_name == 'dashboard' %}sidebar-link-active{% endif %}">
+              <i data-lucide="layout-dashboard" class="h-4 w-4"></i>
+              <span>Dashboard</span>
+            </a>
+            <a href="{% url 'upload' %}" class="sidebar-link {% if request.resolver_match.url_name == 'upload' %}sidebar-link-active{% endif %}">
+              <i data-lucide="upload-cloud" class="h-4 w-4"></i>
+              <span>Upload</span>
+            </a>
+            <a href="{% url 'uploaded_files' %}" class="sidebar-link {% if request.resolver_match.url_name == 'uploaded_files' %}sidebar-link-active{% endif %}">
+              <i data-lucide="folders" class="h-4 w-4"></i>
+              <span>Files</span>
+            </a>
+            <a href="{% url 'chat_workspace' %}" class="sidebar-link {% if request.resolver_match.url_name == 'chat_workspace' %}sidebar-link-active{% endif %}">
+              <i data-lucide="messages-square" class="h-4 w-4"></i>
+              <span>Chat</span>
+            </a>
+            <a href="{% url 'analytics' %}" class="sidebar-link {% if request.resolver_match.url_name == 'analytics' %}sidebar-link-active{% endif %}">
+              <i data-lucide="bar-chart-3" class="h-4 w-4"></i>
+              <span>Analytics</span>
+            </a>
+            {% if request.user.profile.is_admin %}
+              <a href="{% url 'admin_dashboard' %}" class="sidebar-link {% if request.resolver_match.url_name == 'admin_dashboard' %}sidebar-link-active{% endif %}">
+                <i data-lucide="layout-panel-top" class="h-4 w-4"></i>
+                <span>Admin Center</span>
+              </a>
+              <a href="{% url 'admin_user_management' %}" class="sidebar-link {% if request.resolver_match.url_name == 'admin_user_management' %}sidebar-link-active{% endif %}">
+                <i data-lucide="users-round" class="h-4 w-4"></i>
+                <span>User Control</span>
+              </a>
+            {% endif %}
+            <a href="{% url 'profile' %}" class="sidebar-link {% if request.resolver_match.url_name == 'profile' %}sidebar-link-active{% endif %}">
+              <i data-lucide="settings" class="h-4 w-4"></i>
+              <span>Settings</span>
+            </a>
+            <a href="{% url 'help_support' %}" class="sidebar-link {% if request.resolver_match.url_name == 'help_support' %}sidebar-link-active{% endif %}">
+              <i data-lucide="life-buoy" class="h-4 w-4"></i>
+              <span>Support</span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="border-t border-slate-200 p-4">
+          <a href="{% url 'profile' %}" class="app-card flex items-center gap-3 p-3">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#fff1e8] text-sm font-semibold text-app-primary">
+              {{ request.user.username|slice:":1"|upper }}
+            </div>
+            <div class="min-w-0">
+              <p class="truncate text-sm font-medium text-slate-900">{{ request.user.profile.display_name|default:request.user.username }}</p>
+              <p class="truncate text-xs text-slate-500">{% if request.user.profile.is_admin %}{{ request.user.email|default:"Admin workspace" }}{% else %}{{ request.user.email|default:"Secure workspace member" }}{% endif %}</p>
+            </div>
+          </a>
+          <form method="post" action="{% url 'logout' %}" class="mt-3">
+            {% csrf_token %}
+            <button type="submit" class="app-btn app-btn-secondary w-full">
+              <i data-lucide="log-out" class="h-4 w-4"></i>
+              Logout
+            </button>
+          </form>
+        </div>
+      </aside>
+
+      <div class="min-w-0 flex-1">
+        <header class="app-topbar">
+          <div class="mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-6 py-4">
+            <div class="flex items-center gap-3 lg:hidden">
+              <div class="app-sidebar-brandmark h-10 w-10 rounded-xl">
+                <i data-lucide="shield" class="h-4 w-4"></i>
+              </div>
+              <div>
+                <p class="text-sm font-semibold text-slate-900">SecureVault</p>
+                <p class="text-xs text-slate-500">Secure file workspace</p>
+              </div>
+            </div>
+
+            <form method="get" action="{% url 'uploaded_files' %}" class="hidden flex-1 justify-center lg:flex">
+              <div class="app-topbar-search">
+                <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+                <input type="text" name="q" placeholder="Search files, summaries, tags" class="workspace-search">
+              </div>
+            </form>
+
+            <div class="flex items-center gap-2">
+              <button type="button" class="app-btn app-btn-secondary !px-0 h-10 w-10">
+                <i data-lucide="bell" class="h-4 w-4"></i>
+              </button>
+              <a href="{% url 'profile' %}" class="app-btn app-btn-secondary h-10 gap-3 px-3">
+                <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-[#fff1e8] text-xs font-semibold text-app-primary">
+                  {{ request.user.username|slice:":1"|upper }}
+                </span>
+                <span class="hidden text-left sm:block">
+                  <span class="block text-sm font-medium text-slate-900">{{ request.user.profile.display_name|default:request.user.username }}</span>
+                  <span class="block text-xs text-slate-500">{% if request.user.profile.is_admin %}Admin workspace{% else %}Workspace user{% endif %}</span>
+                </span>
+              </a>
+            </div>
+          </div>
+        </header>
+
+        <main class="app-main">
+          {% if messages %}
+            <div class="fixed right-4 top-4 z-50 space-y-3 sm:right-6 sm:top-6">
+              {% for message in messages %}
+                <div class="toast-message {% if message.tags == 'success' %}toast-success{% elif message.tags == 'error' or message.tags == 'danger' %}toast-danger{% else %}toast-info{% endif %}">
+                  <span class="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white/70">
+                    <i data-lucide="{% if message.tags == 'success' %}check{% elif message.tags == 'error' or message.tags == 'danger' %}alert-triangle{% else %}info{% endif %}" class="h-4 w-4"></i>
+                  </span>
+                  <span class="text-sm font-medium">{{ message }}</span>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <div class="mx-auto max-w-[1200px]">
+      {% else %}
+        <div class="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(251,146,60,0.18),_transparent_28%),radial-gradient(circle_at_bottom_right,_rgba(194,65,12,0.12),_transparent_22%),linear-gradient(180deg,_#fff7f2_0%,_#fff3ea_48%,_#fff8f5_100%)]">
+          <header class="px-6 py-4">
+            <div class="guest-header-shell mx-auto flex max-w-[1200px] items-center justify-between rounded-[20px] border px-5 py-4">
+              <a href="{% url 'login' %}" class="flex items-center gap-3">
+                <div class="app-sidebar-brandmark h-11 w-11 rounded-2xl">
+                  <i data-lucide="shield" class="h-4 w-4"></i>
+                </div>
+                <div>
+                  <p class="text-sm font-semibold text-slate-900">SecureVault</p>
+                  <p class="text-xs text-slate-500">Secure file manager</p>
+                </div>
+              </a>
+              <div class="flex items-center gap-2">
+                <a href="{% url 'login' %}" class="app-btn app-btn-ghost">Login</a>
+                <a href="{% url 'register' %}" class="app-btn app-btn-primary">Register</a>
+              </div>
+            </div>
+          </header>
+
+          <main class="px-6 pb-10 pt-2">
+            <div class="mx-auto max-w-[1200px]">
+              {% if messages %}
+                <div class="mb-6 space-y-3">
+                  {% for message in messages %}
+                    <div class="toast-message {% if message.tags == 'success' %}toast-success{% elif message.tags == 'error' or message.tags == 'danger' %}toast-danger{% else %}toast-info{% endif %}">
+                      <span class="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white/70">
+                        <i data-lucide="{% if message.tags == 'success' %}check{% elif message.tags == 'error' or message.tags == 'danger' %}alert-triangle{% else %}info{% endif %}" class="h-4 w-4"></i>
+                      </span>
+                      <span class="text-sm font-medium">{{ message }}</span>
+                    </div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+    {% endif %}
+              {% block content %}{% endblock %}
+            </div>
+          </main>
+    {% if request.user.is_authenticated %}
+      </div>
+    </div>
+    {% else %}
+        </div>
+    {% endif %}
+
   <script src="{% static 'js/app.js' %}"></script>
   {% block extra_scripts %}{% endblock %}
 </body>

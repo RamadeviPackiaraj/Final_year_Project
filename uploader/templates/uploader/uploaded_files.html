@@ -1,131 +1,710 @@
 {% extends 'base.html' %}
-{% load static %}
-{% block title %}Files | Secure File Manager{% endblock %}
+{% block title %}Files | SecureVault{% endblock %}
+{% block extra_head %}
+<style>
+  .file-browser-layout {
+    align-items: start;
+    gap: 14px;
+  }
+
+  .file-page-tight {
+    gap: 14px;
+  }
+
+  .file-library-card {
+    overflow: hidden;
+  }
+
+  .file-header-copy {
+    max-width: 560px;
+  }
+
+  .file-search-card {
+    padding: 14px;
+  }
+
+  .file-search-form {
+    gap: 12px;
+  }
+
+  .file-library-table-wrap {
+    overflow: hidden;
+    border-radius: 24px;
+    border: 1px solid rgba(226, 232, 240, 0.95);
+    background:
+      linear-gradient(180deg, rgba(248, 250, 252, 0.92) 0%, rgba(255, 255, 255, 0.98) 18%),
+      #fff;
+  }
+
+  .file-library-table {
+    table-layout: fixed;
+  }
+
+  .file-library-table col:nth-child(1) {
+    width: 42%;
+  }
+
+  .file-library-table col:nth-child(2) {
+    width: 10%;
+  }
+
+  .file-library-table col:nth-child(3) {
+    width: 11%;
+  }
+
+  .file-library-table col:nth-child(4) {
+    width: 12%;
+  }
+
+  .file-library-table col:nth-child(5) {
+    width: 25%;
+  }
+
+  .file-library-table thead {
+    background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+  }
+
+  .file-library-table tbody tr {
+    transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+  }
+
+  .file-library-table tbody tr:hover td {
+    background: rgba(255, 247, 237, 0.55);
+  }
+
+  .file-library-table td {
+    padding-top: 14px;
+    padding-bottom: 14px;
+  }
+
+  .file-library-table tbody tr + tr td {
+    border-top-color: rgba(226, 232, 240, 0.72);
+  }
+
+  .file-main {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .file-select {
+    margin-top: 12px;
+    height: 18px;
+    width: 18px;
+    accent-color: var(--app-primary);
+  }
+
+  .file-icon-badge {
+    display: inline-flex;
+    height: 42px;
+    width: 42px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #fff1e8 0%, #ffedd5 100%);
+    color: var(--app-primary);
+    box-shadow: inset 0 0 0 1px rgba(251, 146, 60, 0.14);
+    flex-shrink: 0;
+  }
+
+  .file-copy {
+    min-width: 0;
+  }
+
+  .file-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .file-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #0f172a;
+  }
+
+  .file-extension-chip {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.14);
+    padding: 4px 8px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #475569;
+    flex-shrink: 0;
+  }
+
+  .file-summary {
+    margin-top: 8px;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    line-height: 1.6;
+    color: #64748b;
+  }
+
+  .file-meta-row {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .file-meta-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    background: #f8fafc;
+    padding: 6px 10px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #475569;
+  }
+
+  .file-cell-inline {
+    white-space: nowrap;
+    font-weight: 600;
+    color: #334155;
+  }
+
+  .file-status-cell .app-pill {
+    padding-inline: 12px;
+  }
+
+  .file-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-start;
+  }
+
+  .file-action-btn {
+    min-height: 36px;
+    min-width: 36px;
+    padding: 0 10px;
+    border-radius: 12px;
+  }
+
+  .file-action-btn-danger {
+    color: #b91c1c;
+    border-color: rgba(248, 113, 113, 0.32);
+    background: #fff5f5;
+  }
+
+  .file-action-btn-danger:hover {
+    background: #ffe4e6;
+  }
+
+  .file-side-rail {
+    position: sticky;
+    top: 92px;
+  }
+
+  .file-insight-panel {
+    min-height: 200px;
+    border-radius: 22px;
+    border: 1px solid rgba(251, 146, 60, 0.25);
+    background:
+      radial-gradient(circle at top right, rgba(251, 146, 60, 0.12), transparent 38%),
+      rgba(255, 255, 255, 0.92);
+    padding: 18px;
+  }
+
+  .file-panel-placeholder {
+    display: grid;
+    gap: 12px;
+  }
+
+  .file-panel-placeholder-card {
+    border-radius: 18px;
+    border: 1px solid rgba(251, 146, 60, 0.2);
+    background: rgba(255, 247, 237, 0.56);
+    padding: 16px;
+    color: #64748b;
+  }
+
+  .file-mini-note {
+    border-radius: 16px;
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    background: #f8fafc;
+    padding: 12px 14px;
+    font-size: 0.8rem;
+    line-height: 1.55;
+    color: #64748b;
+  }
+
+  .file-panel-label {
+    margin-bottom: 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #c2410c;
+  }
+
+  .file-panel-title {
+    margin-bottom: 10px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #0f172a;
+  }
+
+  .file-panel-copy {
+    font-size: 0.875rem;
+    line-height: 1.7;
+    color: #475569;
+    word-break: break-word;
+  }
+
+  .file-panel-pre {
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    border-radius: 16px;
+    background: #fff7ed;
+    padding: 14px;
+    font-size: 0.75rem;
+    line-height: 1.6;
+    color: #7c2d12;
+  }
+
+  .file-suggestion {
+    border-radius: 18px;
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    padding: 14px 16px;
+  }
+
+  .assistant-chat-shell {
+    display: grid;
+    gap: 12px;
+  }
+
+  .assistant-chat-log {
+    max-height: 320px;
+    overflow-y: auto;
+    display: grid;
+    gap: 10px;
+    border-radius: 18px;
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    background: #f8fafc;
+    padding: 14px;
+  }
+
+  .assistant-chat-bubble {
+    max-width: 88%;
+    border-radius: 18px;
+    background: #fff;
+    padding: 12px 14px;
+    color: #334155;
+    line-height: 1.6;
+    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.05);
+  }
+
+  .assistant-chat-bubble-user {
+    margin-left: auto;
+    background: linear-gradient(135deg, #c2410c 0%, #ea580c 100%);
+    color: #fff;
+  }
+
+  .assistant-chat-label {
+    margin-bottom: 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.75;
+  }
+
+  .assistant-search-card {
+    margin-top: 12px;
+    border-radius: 18px;
+    border: 1px solid rgba(251, 146, 60, 0.26);
+    background: rgba(255, 247, 237, 0.72);
+    padding: 14px 16px;
+  }
+
+  .image-chat-grid {
+    display: grid;
+    gap: 12px;
+  }
+
+  .image-preview-card {
+    display: none;
+    overflow: hidden;
+    border-radius: 18px;
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    background: #fff;
+  }
+
+  .image-preview-card img {
+    max-height: 220px;
+    width: 100%;
+    object-fit: contain;
+    background: #f8fafc;
+  }
+
+  .image-ask-response {
+    max-height: 360px;
+    overflow-y: auto;
+    display: grid;
+    gap: 10px;
+    border-radius: 18px;
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    background: #f8fafc;
+    padding: 14px;
+  }
+
+  .image-ask-card {
+    border-radius: 18px;
+    background: #fff;
+    padding: 12px 14px;
+    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.05);
+    color: #334155;
+    line-height: 1.65;
+  }
+
+  .image-ask-label {
+    margin-bottom: 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #c2410c;
+  }
+
+  .image-ask-confidence {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    background: rgba(194, 65, 12, 0.08);
+    padding: 6px 10px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #9a3412;
+  }
+
+  @media (max-width: 1279px) {
+    .file-side-rail {
+      position: static;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .file-library-table col {
+      width: auto !important;
+    }
+
+    .file-library-table {
+      min-width: 860px;
+    }
+  }
+</style>
+{% endblock %}
 {% block content %}
-<section class="hero-grid">
-  <div class="panel">
-    <p class="eyebrow">Files</p>
-    <h1>Your library in a cleaner layout.</h1>
-    <p class="lead">Search, open, summarize, and manage files without visual clutter.</p>
-  </div>
-  <div class="panel art-card">
-    <img src="{% static 'images/files-hero.svg' %}" alt="Files illustration" class="scene-image">
-  </div>
-</section>
-
-<section class="panel" style="margin-top: 24px;">
-  <form method="get" class="toolbar">
-    <input type="text" name="q" value="{{ query }}" placeholder="Search files">
-    <select name="type">
-      <option value="">All types</option>
-      <option value="pdf" {% if file_type == 'pdf' %}selected{% endif %}>PDF</option>
-      <option value="doc" {% if file_type == 'doc' %}selected{% endif %}>DOC</option>
-      <option value="docx" {% if file_type == 'docx' %}selected{% endif %}>DOCX</option>
-      <option value="png" {% if file_type == 'png' %}selected{% endif %}>PNG</option>
-      <option value="jpg" {% if file_type == 'jpg' %}selected{% endif %}>JPG</option>
-    </select>
-    <select name="date">
-      <option value="">Any time</option>
-      <option value="7d" {% if date_filter == '7d' %}selected{% endif %}>Last 7 days</option>
-      <option value="30d" {% if date_filter == '30d' %}selected{% endif %}>Last 30 days</option>
-    </select>
-    <select name="sort">
-      <option value="-uploaded_at" {% if sort == '-uploaded_at' %}selected{% endif %}>Newest</option>
-      <option value="name" {% if sort == 'name' %}selected{% endif %}>Name</option>
-      <option value="size" {% if sort == 'size' %}selected{% endif %}>Size</option>
-    </select>
-    <button type="submit" class="button button-primary">Search</button>
-  </form>
-  <div class="search-mode" style="margin-top: 14px;">
-    <label><input type="radio" name="mode_toggle" {% if mode != 'ai' %}checked{% endif %} disabled><span>Normal</span></label>
-    <label><input type="radio" name="mode_toggle" {% if mode == 'ai' %}checked{% endif %} disabled><span>AI Search</span></label>
-  </div>
-</section>
-
-<section class="split-grid" style="margin-top: 24px;">
-  <div class="panel">
-    <div class="section-head">
-      <h2>All Files</h2>
-      <button class="button button-secondary" data-modal-open="chatModal"><i class="bi bi-stars"></i> Ask AI</button>
+<section class="app-page file-page-tight" data-file-browser>
+  <div class="app-page-header">
+    <div class="min-w-0">
+      <p class="app-eyebrow">Files</p>
+      <h1 class="app-page-title">File library</h1>
+      <p class="app-page-copy file-header-copy">Search, review, and act on files from one focused workspace.</p>
     </div>
-    <form method="post" action="{% url 'download_zip' %}">
-      {% csrf_token %}
-      <div class="card-grid">
-        {% for file in page_obj %}
-          <article class="card">
-            <div class="section-head" style="margin-bottom: 12px;">
-              <label class="file-card-title"><input type="checkbox" name="file_ids" value="{{ file.id }}"> {{ file.display_name }}</label>
-              <span class="meta">{{ file.compressed_size|filesizeformat }}</span>
-            </div>
-            <p class="meta">{{ file.summary|truncatechars:120 }}</p>
-            <div class="tag-list" style="margin-top: 12px;">
-              {% for tag in file.tags|slice:":4" %}
-                <span class="tag">{{ tag }}</span>
-              {% endfor %}
-              {% if file.is_sensitive %}
-                <span class="tag tag-danger"><i class="bi bi-shield-exclamation"></i> Sensitive</span>
+    <div class="app-header-meta">
+      <a href="{% url 'upload' %}?next={{ request.get_full_path|urlencode }}" class="app-btn app-btn-primary">
+        <i data-lucide="upload-cloud" class="h-4 w-4"></i>
+        Upload file
+      </a>
+      <button class="app-btn app-btn-secondary" data-modal-open="imageAskModal">
+        <i data-lucide="image-plus" class="h-4 w-4"></i>
+        Ask AI from Image
+      </button>
+      <button class="app-btn app-btn-secondary" data-modal-open="chatModal">
+        <i data-lucide="sparkles" class="h-4 w-4"></i>
+        Ask AI
+      </button>
+    </div>
+  </div>
+
+  <section class="app-card file-search-card">
+    <form id="searchForm" method="get" class="grid file-search-form xl:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_auto]">
+      <div class="app-input-shell">
+        <span class="app-input-icon"><i data-lucide="search" class="h-4 w-4"></i></span>
+        <input type="text" name="q" value="{{ query }}" placeholder="Search titles, summaries, and tags" class="app-form-control">
+      </div>
+      <select name="type" class="app-form-control">
+        <option value="">All types</option>
+        <option value="pdf" {% if file_type == 'pdf' %}selected{% endif %}>PDF</option>
+        <option value="doc" {% if file_type == 'doc' %}selected{% endif %}>DOC</option>
+        <option value="docx" {% if file_type == 'docx' %}selected{% endif %}>DOCX</option>
+        <option value="png" {% if file_type == 'png' %}selected{% endif %}>PNG</option>
+        <option value="jpg" {% if file_type == 'jpg' %}selected{% endif %}>JPG</option>
+      </select>
+      <select name="date" class="app-form-control">
+        <option value="">Any time</option>
+        <option value="7d" {% if date_filter == '7d' %}selected{% endif %}>Last 7 days</option>
+        <option value="30d" {% if date_filter == '30d' %}selected{% endif %}>Last 30 days</option>
+      </select>
+      <select name="sort" class="app-form-control">
+        <option value="-uploaded_at" {% if sort == '-uploaded_at' %}selected{% endif %}>Newest</option>
+        <option value="name" {% if sort == 'name' %}selected{% endif %}>Name</option>
+        <option value="size" {% if sort == 'size' %}selected{% endif %}>Size</option>
+      </select>
+      <button type="submit" class="app-btn app-btn-primary">Search</button>
+      <input type="hidden" name="mode" value="{{ mode }}">
+    </form>
+
+    <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <a href="?q={{ query }}&type={{ file_type }}&date={{ date_filter }}&sort={{ sort }}&mode=normal" class="app-btn {% if mode != 'ai' %}app-btn-primary{% else %}app-btn-secondary{% endif %}">Normal search</a>
+        <a href="?q={{ query }}&type={{ file_type }}&date={{ date_filter }}&sort={{ sort }}&mode=ai" class="app-btn {% if mode == 'ai' %}app-btn-primary{% else %}app-btn-secondary{% endif %}">AI search</a>
+      </div>
+      <div class="text-sm text-slate-500">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</div>
+    </div>
+
+    {% if ai_search_brief %}
+      <div class="assistant-search-card">
+        <p class="file-panel-label">AI search brief</p>
+        <p class="file-panel-copy">{{ ai_search_brief }}</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <div class="app-two-col file-browser-layout">
+    <section class="app-card file-library-card">
+      <form method="post" action="{% url 'download_zip' %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <div class="app-section-head">
+          <div>
+            <h2 class="app-section-title">Files</h2>
+            <p class="mt-1 text-sm text-slate-500">The key actions stay close to each file.</p>
+          </div>
+          <button type="submit" class="app-btn app-btn-secondary">
+            <i data-lucide="archive" class="h-4 w-4"></i>
+            Download ZIP
+          </button>
+        </div>
+
+        <div class="file-library-table-wrap">
+          <div class="overflow-x-auto">
+            <table class="app-table file-library-table">
+              <colgroup>
+                <col>
+                <col>
+                <col>
+                <col>
+                <col>
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>File</th>
+                  <th>Type</th>
+                  <th>Size</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for file in page_obj %}
+                  <tr>
+                    <td>
+                      <div class="file-main">
+                        <input type="checkbox" name="file_ids" value="{{ file.id }}" class="file-select">
+                        <div class="file-icon-badge">
+                          <i data-lucide="file-text" class="h-5 w-5"></i>
+                        </div>
+                        <div class="file-copy">
+                          <div class="file-title-row">
+                            <p class="file-title">{{ file.display_name }}</p>
+                            <span class="file-extension-chip">{{ file.file_extension|upper|cut:'.'|default:'FILE' }}</span>
+                          </div>
+                          <p class="file-summary">{{ file.summary|default:'Securely indexed file'|truncatechars:180 }}</p>
+                          <div class="file-meta-row">
+                            <span class="file-meta-chip">
+                              <i data-lucide="hard-drive" class="h-3.5 w-3.5"></i>
+                              {{ file.compressed_size|filesizeformat }}
+                            </span>
+                            <span class="file-meta-chip">
+                              <i data-lucide="shield-check" class="h-3.5 w-3.5"></i>
+                              {% if file.is_sensitive %}Needs review{% else %}Protected{% endif %}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="file-cell-inline">{{ file.file_extension|upper|cut:'.'|default:'FILE' }}</td>
+                    <td class="file-cell-inline">{{ file.compressed_size|filesizeformat }}</td>
+                    <td class="file-status-cell">
+                      {% if file.is_sensitive %}
+                        <span class="app-pill app-pill-warning">Sensitive</span>
+                      {% else %}
+                        <span class="app-pill app-pill-success">Protected</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      <div class="file-actions">
+                        <a href="{% url 'download_file' file.id %}" class="app-btn app-btn-secondary file-action-btn" aria-label="Download {{ file.display_name }}" title="Download">
+                          <i data-lucide="download" class="h-4 w-4"></i>
+                        </a>
+                        <a href="{% url 'edit_file' file.id %}?next={{ request.get_full_path|urlencode }}" class="app-btn app-btn-secondary file-action-btn" aria-label="Edit {{ file.display_name }}" title="Edit">
+                          <i data-lucide="square-pen" class="h-4 w-4"></i>
+                        </a>
+                        <button type="button" class="app-btn app-btn-secondary file-action-btn summarize-btn" data-file-id="{{ file.id }}" data-file-name="{{ file.display_name }}" aria-label="View summary for {{ file.display_name }}" title="Summary">
+                          <i data-lucide="sparkles" class="h-4 w-4"></i>
+                        </button>
+                        <button type="button" class="app-btn app-btn-secondary file-action-btn binary-btn" data-file-id="{{ file.id }}" data-file-name="{{ file.display_name }}" aria-label="View binary preview for {{ file.display_name }}" title="Binary preview">
+                          <i data-lucide="binary" class="h-4 w-4"></i>
+                        </button>
+                        <button type="button" class="app-btn app-btn-secondary file-action-btn sensitive-btn" data-file-id="{{ file.id }}" data-file-name="{{ file.display_name }}" aria-label="Check sensitive content for {{ file.display_name }}" title="Sensitive scan">
+                          <i data-lucide="shield-alert" class="h-4 w-4"></i>
+                        </button>
+                        <button type="submit" formaction="{% url 'delete_file' file.id %}" formmethod="post" class="app-btn app-btn-secondary file-action-btn file-action-btn-danger delete-btn" data-file-name="{{ file.display_name }}" aria-label="Delete {{ file.display_name }}" title="Delete">
+                          <i data-lucide="trash-2" class="h-4 w-4"></i>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                {% empty %}
+                  <tr>
+                    <td colspan="5" class="text-center text-slate-500">No files found. Upload your first secure file to get started.</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {% if page_obj %}
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              {% if page_obj.has_previous %}
+                <a class="app-btn app-btn-secondary" href="?page={{ page_obj.previous_page_number }}&q={{ query }}&type={{ file_type }}&date={{ date_filter }}&sort={{ sort }}&mode={{ mode }}">Previous</a>
+              {% endif %}
+              {% if page_obj.has_next %}
+                <a class="app-btn app-btn-secondary" href="?page={{ page_obj.next_page_number }}&q={{ query }}&type={{ file_type }}&date={{ date_filter }}&sort={{ sort }}&mode={{ mode }}">Next</a>
               {% endif %}
             </div>
-            <div class="row-actions" style="margin-top: 18px;">
-              <a href="{% url 'download_file' file.id %}" class="button button-secondary"><i class="bi bi-download"></i></a>
-              <a href="{% url 'edit_file' file.id %}" class="button button-ghost"><i class="bi bi-pencil-square"></i></a>
-              <button type="button" class="button button-ghost summarize-btn" data-file-id="{{ file.id }}"><i class="bi bi-card-text"></i></button>
-              <button type="button" class="button button-ghost binary-btn" data-file-id="{{ file.id }}"><i class="bi bi-code-slash"></i></button>
-              <button type="button" class="button button-danger sensitive-btn" data-file-id="{{ file.id }}"><i class="bi bi-exclamation-triangle"></i></button>
-            </div>
-            <button type="submit" formaction="{% url 'delete_file' file.id %}" formmethod="post" class="button button-danger" style="margin-top: 12px;">Delete</button>
-          </article>
-        {% empty %}
-          <div class="meta">No files found.</div>
-        {% endfor %}
-      </div>
-      <div class="row-actions" style="margin-top: 20px;">
-        <button type="submit" class="button button-primary"><i class="bi bi-file-zip"></i> Download ZIP</button>
-      </div>
-    </form>
-    <div class="pagination" style="margin-top: 20px;">
-      {% if page_obj.has_previous %}
-        <a class="button button-ghost" href="?page={{ page_obj.previous_page_number }}&q={{ query }}&type={{ file_type }}&date={{ date_filter }}&sort={{ sort }}&mode={{ mode }}">Previous</a>
-      {% endif %}
-      <span class="tag">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-      {% if page_obj.has_next %}
-        <a class="button button-ghost" href="?page={{ page_obj.next_page_number }}&q={{ query }}&type={{ file_type }}&date={{ date_filter }}&sort={{ sort }}&mode={{ mode }}">Next</a>
-      {% endif %}
-    </div>
-  </div>
+            <span class="text-sm text-slate-500">{{ page_obj.paginator.count }} total files</span>
+          </div>
+        {% endif %}
+      </form>
+    </section>
 
-  <aside class="panel">
-    <div class="section-head">
-      <h2>AI Output</h2>
-      <span class="meta">Live panel</span>
-    </div>
-    <div id="aiPanel" class="meta">Select an action to view output.</div>
-  </aside>
+    <aside class="grid gap-4 file-side-rail">
+      <section class="app-card app-card-muted">
+        <div class="app-section-head">
+          <div>
+            <h2 class="app-section-title">Insight panel</h2>
+            <p class="mt-1 text-sm text-slate-500">Details appear here without pushing the table around.</p>
+          </div>
+        </div>
+        <div id="aiPanel" class="file-insight-panel">
+          <div class="file-panel-placeholder">
+            <div class="file-panel-placeholder-card">
+              <p class="file-panel-label">Ready</p>
+              <p class="file-panel-title">Choose a file action to view details.</p>
+              <p class="file-panel-copy">Summaries, binary previews, and sensitive scans show in this focused panel.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="app-card">
+        <div class="app-section-head">
+          <div>
+            <h2 class="app-section-title">Smart suggestions</h2>
+            <p class="mt-1 text-sm text-slate-500">Short prompts only when they help.</p>
+          </div>
+        </div>
+        <div class="space-y-2">
+          {% for item in recommendations %}
+            <div class="file-suggestion text-sm text-slate-600">{{ item }}</div>
+          {% empty %}
+            <div class="file-mini-note">Suggestions will appear after you use the library more.</div>
+          {% endfor %}
+        </div>
+      </section>
+    </aside>
+  </div>
 </section>
 
-<div class="modal" id="chatModal">
-  <div class="modal-card">
-    <div class="section-head">
-      <h2>Chat With File</h2>
-      <button type="button" class="button button-ghost" data-modal-close>Close</button>
-    </div>
-    <div class="form-stack">
+<div class="modal fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/20 p-4" id="chatModal">
+  <div class="w-full max-w-2xl rounded-[20px] border border-slate-200 bg-white p-6 shadow-[0_18px_40px_rgba(15,23,42,0.12)]">
+    <div class="app-section-head">
       <div>
-        <label>Select file</label>
-        <select id="chatFileId">
+        <p class="app-eyebrow">Assistant</p>
+        <h2 class="app-section-title">Ask a document</h2>
+      </div>
+      <button type="button" class="app-btn app-btn-secondary" data-modal-close>Close</button>
+    </div>
+    <div class="assistant-chat-shell">
+      <div>
+        <label for="chatFileId" class="app-label">Select file</label>
+        <select id="chatFileId" class="app-form-control">
           {% for file in page_obj %}
             <option value="{{ file.id }}">{{ file.display_name }}</option>
           {% endfor %}
         </select>
       </div>
       <div>
-        <label>Question</label>
-        <textarea id="chatQuestion" rows="4" placeholder="Ask about this file"></textarea>
+        <label for="chatQuestion" class="app-label">Question</label>
+        <textarea id="chatQuestion" rows="4" placeholder="Ask anything about this file, like ChatGPT would answer it" class="app-form-control app-form-textarea"></textarea>
       </div>
-      <div class="row-actions">
-        <button type="button" class="button button-primary" id="chatSubmit">Ask</button>
+      <div class="flex items-center gap-2">
+        <button type="button" class="app-btn app-btn-primary" id="chatSubmit">Ask AI</button>
       </div>
-      <div id="chatAnswer" class="meta">AI response appears here.</div>
+      <div id="chatAnswer" class="assistant-chat-log">
+        <div class="assistant-chat-bubble">
+          <div class="assistant-chat-label">Assistant</div>
+          <div>Ask about the selected file and I will answer from its contents, summarize it, or explain the most relevant parts.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/20 p-4" id="imageAskModal">
+  <div class="w-full max-w-3xl rounded-[20px] border border-slate-200 bg-white p-6 shadow-[0_18px_40px_rgba(15,23,42,0.12)]">
+    <div class="app-section-head">
+      <div>
+        <p class="app-eyebrow">Vision assistant</p>
+        <h2 class="app-section-title">Ask AI from image</h2>
+      </div>
+      <button type="button" class="app-btn app-btn-secondary" data-modal-close>Close</button>
+    </div>
+    <div class="image-chat-grid">
+      <div>
+        <label for="imageAskFile" class="app-label">Select image</label>
+        <input id="imageAskFile" type="file" accept="image/*" class="app-form-control">
+      </div>
+      <div id="imagePreviewCard" class="image-preview-card">
+        <img id="imagePreview" alt="Preview of the uploaded image for AI analysis">
+      </div>
+      <div>
+        <label for="imageAskQuestion" class="app-label">Question</label>
+        <textarea id="imageAskQuestion" rows="4" placeholder="Ask anything about this image (like ChatGPT)" class="app-form-control app-form-textarea"></textarea>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" class="app-btn app-btn-primary" id="imageAskSubmit">Ask AI</button>
+        <span id="imageAskStatus" class="text-sm text-slate-500"></span>
+      </div>
+      <div id="imageAskResponse" class="image-ask-response">
+        <div class="image-ask-card">
+          <div class="image-ask-label">Assistant</div>
+          <div>Upload an image, ask a question, and I will analyze the image contents, visible text, and context.</div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -133,54 +712,259 @@
 
 {% block extra_scripts %}
 <script>
-  const aiPanel = document.getElementById("aiPanel");
-  const csrfToken = document.querySelector("[name=csrfmiddlewaretoken]").value;
+  const aiPanel = document.getElementById('aiPanel');
+  const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+  const chatAnswer = document.getElementById('chatAnswer');
+  const chatQuestion = document.getElementById('chatQuestion');
+  const chatFileId = document.getElementById('chatFileId');
+  const chatSubmit = document.getElementById('chatSubmit');
+  const imageAskFile = document.getElementById('imageAskFile');
+  const imageAskQuestion = document.getElementById('imageAskQuestion');
+  const imageAskSubmit = document.getElementById('imageAskSubmit');
+  const imageAskResponse = document.getElementById('imageAskResponse');
+  const imageAskStatus = document.getElementById('imageAskStatus');
+  const imagePreview = document.getElementById('imagePreview');
+  const imagePreviewCard = document.getElementById('imagePreviewCard');
 
   async function fetchJson(url, options = {}) {
     const response = await fetch(url, options);
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Request failed");
+    const raw = await response.text();
+    let data;
+    try {
+      data = raw ? JSON.parse(raw) : {};
+    } catch (error) {
+      throw new Error(raw || 'The server returned an unexpected response.');
+    }
+    if (!response.ok) throw new Error(data.error || 'Request failed');
     return data;
   }
 
-  document.querySelectorAll(".summarize-btn").forEach((button) => {
-    button.addEventListener("click", async () => {
-      aiPanel.textContent = "Generating summary...";
+  function setPanelLoading(message) {
+    aiPanel.innerHTML = `
+      <div class="file-panel-placeholder">
+        <div class="file-panel-placeholder-card">
+          <p class="file-panel-label">Loading</p>
+          <p class="file-panel-title">${message}</p>
+          <p class="file-panel-copy">The selected file is being processed. Results will appear here in a moment.</p>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderPanel(title, content, usePre = false, label = 'Insight') {
+    aiPanel.innerHTML = usePre
+      ? `
+        <div>
+          <p class="file-panel-label">${label}</p>
+          <div class="file-panel-title">${title}</div>
+          <pre class="file-panel-pre">${content}</pre>
+        </div>
+      `
+      : `
+        <div>
+          <p class="file-panel-label">${label}</p>
+          <div class="file-panel-title">${title}</div>
+          <p class="file-panel-copy">${content}</p>
+        </div>
+      `;
+  }
+
+  function appendAssistantBubble(label, content, isUser = false) {
+    const bubble = document.createElement('div');
+    bubble.className = `assistant-chat-bubble${isUser ? ' assistant-chat-bubble-user' : ''}`;
+    bubble.innerHTML = `
+      <div class="assistant-chat-label">${label}</div>
+      <div>${String(content).replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>')}</div>
+    `;
+    chatAnswer.appendChild(bubble);
+    chatAnswer.scrollTop = chatAnswer.scrollHeight;
+  }
+
+  async function streamAssistantBubble(content) {
+    const bubble = document.createElement('div');
+    bubble.className = 'assistant-chat-bubble';
+    bubble.innerHTML = `
+      <div class="assistant-chat-label">Assistant</div>
+      <div data-stream-target></div>
+    `;
+    chatAnswer.appendChild(bubble);
+    const target = bubble.querySelector('[data-stream-target]');
+    const safe = String(content).replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const chunks = safe.split(/(\s+)/);
+    let built = '';
+    for (const chunk of chunks) {
+      built += chunk;
+      target.innerHTML = built.replace(/\n/g, '<br>');
+      chatAnswer.scrollTop = chatAnswer.scrollHeight;
+      await new Promise((resolve) => window.setTimeout(resolve, chunk.trim() ? 22 : 8));
+    }
+  }
+
+  function appendImageResponseCard(label, content) {
+    if (!content) return;
+    const card = document.createElement('div');
+    card.className = 'image-ask-card';
+    card.innerHTML = `
+      <div class="image-ask-label">${label}</div>
+      <div>${String(content).replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>')}</div>
+    `;
+    imageAskResponse.appendChild(card);
+    imageAskResponse.scrollTop = imageAskResponse.scrollHeight;
+  }
+
+  document.querySelectorAll('.summarize-btn').forEach((button) => {
+    button.addEventListener('click', async () => {
+      setPanelLoading(`Generating summary for ${button.dataset.fileName}...`);
       const data = await fetchJson(`/api/summarize/${button.dataset.fileId}/`, {
-        method: "POST",
-        headers: { "X-CSRFToken": csrfToken }
+        method: 'POST',
+        headers: { 'X-CSRFToken': csrfToken }
       });
-      aiPanel.innerHTML = `<strong>Summary</strong><p>${data.summary}</p>`;
+      renderPanel(button.dataset.fileName, data.summary, false, 'Summary');
     });
   });
 
-  document.querySelectorAll(".binary-btn").forEach((button) => {
-    button.addEventListener("click", async () => {
-      aiPanel.textContent = "Loading binary preview...";
+  document.querySelectorAll('.binary-btn').forEach((button) => {
+    button.addEventListener('click', async () => {
+      setPanelLoading(`Loading binary preview for ${button.dataset.fileName}...`);
       const data = await fetchJson(`/files/${button.dataset.fileId}/binary/`);
-      aiPanel.innerHTML = `<strong>${data.filename}</strong><p class="meta">${data.binary}</p>`;
+      renderPanel(data.filename, data.binary, true, 'Binary preview');
     });
   });
 
-  document.querySelectorAll(".sensitive-btn").forEach((button) => {
-    button.addEventListener("click", async () => {
-      aiPanel.textContent = "Scanning...";
+  document.querySelectorAll('.sensitive-btn').forEach((button) => {
+    button.addEventListener('click', async () => {
+      setPanelLoading(`Checking sensitive content for ${button.dataset.fileName}...`);
       const data = await fetchJson(`/api/detect-sensitive/?file_id=${button.dataset.fileId}`);
-      aiPanel.innerHTML = `<strong>Sensitive Scan</strong><pre>${JSON.stringify(data, null, 2)}</pre>`;
+      renderPanel(
+        button.dataset.fileName,
+        data.sensitive ? `Sensitive matches found: ${JSON.stringify(data.matches)}` : 'No sensitive content detected.',
+        false,
+        'Sensitive scan'
+      );
     });
   });
 
-  document.getElementById("chatSubmit").addEventListener("click", async () => {
-    const fileId = document.getElementById("chatFileId").value;
-    const question = document.getElementById("chatQuestion").value;
-    const answerEl = document.getElementById("chatAnswer");
-    answerEl.textContent = "Thinking...";
-    const data = await fetchJson("{% url 'chat_api' %}", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
-      body: JSON.stringify({ file_id: fileId, question })
+  document.querySelectorAll('.delete-btn').forEach((button) => {
+    button.addEventListener('click', (event) => {
+      const confirmed = window.confirm(`Are you sure you want to delete "${button.dataset.fileName}"?`);
+      if (!confirmed) event.preventDefault();
     });
-    answerEl.innerHTML = `<strong>Answer</strong><p>${data.answer}</p>`;
+  });
+
+  async function askDocumentAssistant() {
+    const fileId = chatFileId.value;
+    const question = chatQuestion.value.trim();
+    if (!question) {
+      appendAssistantBubble('Assistant', 'Enter a question first.');
+      return;
+    }
+    appendAssistantBubble('You', question, true);
+    appendAssistantBubble('Assistant', 'Thinking through the document...');
+    chatSubmit.disabled = true;
+    chatQuestion.value = '';
+    try {
+      const data = await fetchJson('/api/chat/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrfToken
+        },
+        body: JSON.stringify({ file_id: fileId, question })
+      });
+      chatAnswer.lastElementChild.remove();
+      await streamAssistantBubble(data.answer || 'No answer returned.');
+      if (data.summary) {
+        renderPanel(chatFileId.options[chatFileId.selectedIndex]?.text || 'Document', data.summary, false, 'AI summary');
+      }
+    } catch (error) {
+      chatAnswer.lastElementChild.remove();
+      appendAssistantBubble('Assistant', error.message);
+    } finally {
+      chatSubmit.disabled = false;
+    }
+  }
+
+  chatSubmit.addEventListener('click', askDocumentAssistant);
+  chatQuestion.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+      askDocumentAssistant();
+    }
+  });
+
+  imageAskFile?.addEventListener('change', () => {
+    const file = imageAskFile.files?.[0];
+    if (!file) {
+      imagePreviewCard.style.display = 'none';
+      imagePreview.removeAttribute('src');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      imagePreview.src = reader.result;
+      imagePreviewCard.style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+  });
+
+  async function askAiFromImage() {
+    const file = imageAskFile.files?.[0];
+    const question = imageAskQuestion.value.trim();
+    if (!file) {
+      imageAskStatus.textContent = 'Select an image first.';
+      return;
+    }
+
+    imageAskSubmit.disabled = true;
+    imageAskStatus.textContent = 'Analyzing image...';
+    imageAskResponse.innerHTML = '';
+    appendImageResponseCard('Question', question || 'Describe this image.');
+
+    const formData = new FormData();
+    formData.append('image', file);
+    formData.append('question', question || 'Describe this image and answer the user question.');
+
+    try {
+      const response = await fetch('{% url "ask_image_api" %}', {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': csrfToken,
+        },
+        body: formData,
+      });
+      const raw = await response.text();
+      let data = {};
+      try {
+        data = raw ? JSON.parse(raw) : {};
+      } catch (error) {
+        throw new Error(raw || 'The server returned an unexpected response.');
+      }
+      if (!response.ok) {
+        throw new Error(data.error || 'Unable to analyze image');
+      }
+
+      appendImageResponseCard('Answer', data.answer || 'Unable to analyze image');
+      appendImageResponseCard('Extracted text', data.text_found || 'No clear text detected in the image.');
+      appendImageResponseCard('Description', data.description || 'Unable to analyze image');
+
+      const confidence = document.createElement('div');
+      confidence.className = 'image-ask-confidence';
+      confidence.textContent = `Confidence: ${data.confidence || 'low'}`;
+      imageAskResponse.appendChild(confidence);
+      imageAskResponse.scrollTop = imageAskResponse.scrollHeight;
+      imageAskStatus.textContent = 'Done';
+    } catch (error) {
+      appendImageResponseCard('Answer', error.message || 'Unable to analyze image');
+      imageAskStatus.textContent = 'Unable to analyze image';
+    } finally {
+      imageAskSubmit.disabled = false;
+    }
+  }
+
+  imageAskSubmit?.addEventListener('click', askAiFromImage);
+  imageAskQuestion?.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+      askAiFromImage();
+    }
   });
 </script>
 {% endblock %}

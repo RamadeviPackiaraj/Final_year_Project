@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% block title %}User Control | SecureVault{% endblock %}
+{% block extra_head %}
+<style>
+  .admin-users-page {
+    display: grid;
+    gap: 14px;
+  }
+
+  .admin-users-card {
+    border-radius: 24px;
+    border: 1px solid rgba(226, 232, 240, 0.95);
+    background: rgba(255, 255, 255, 0.96);
+    padding: 18px;
+    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.06);
+  }
+
+  .admin-users-grid {
+    display: grid;
+    gap: 12px;
+  }
+
+  .admin-user-row {
+    display: grid;
+    gap: 12px;
+    border-radius: 20px;
+    border: 1px solid rgba(226, 232, 240, 0.92);
+    background: #fff;
+    padding: 16px;
+  }
+
+  .admin-user-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: start;
+  }
+
+  .admin-user-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+</style>
+{% endblock %}
+{% block content %}
+<section class="admin-users-page">
+  {% include 'uploader/partials/page_header.html' with eyebrow='Admin' title='User control' description='Adjust roles, suspend access, enforce password resets, and leave internal notes without leaving the workspace.' %}
+
+  <section class="admin-users-card">
+    <div class="grid gap-3 xl:grid-cols-[minmax(0,1fr)_auto]">
+      <form method="get" class="app-input-shell">
+        <span class="app-input-icon"><i data-lucide="search" class="h-4 w-4"></i></span>
+        <input type="text" name="q" value="{{ query }}" placeholder="Search users by name, username, or email" class="app-form-control">
+      </form>
+      <div class="rounded-2xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-900">
+        Fixed admin login: <strong>{{ fixed_admin_email }}</strong> / <strong>{{ fixed_admin_password }}</strong>
+      </div>
+    </div>
+  </section>
+
+  <section class="admin-users-card">
+    <div class="admin-users-grid">
+      {% for item in users %}
+        <article class="admin-user-row">
+          <div class="admin-user-head">
+            <div>
+              <p class="text-base font-semibold text-slate-900">{{ item.profile.display_name|default:item.username }}</p>
+              <p class="mt-1 text-sm text-slate-500">{{ item.username }} · {{ item.email|default:"No email" }}</p>
+              <p class="mt-2 text-sm text-slate-600">{{ item.file_count }} files, {{ item.flagged_count }} flagged, {{ item.storage_used|default:0|filesizeformat }} stored, {{ item.chat_count }} chat messages.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="app-pill {% if item.profile.role == 'admin' %}app-pill-warning{% else %}app-pill-success{% endif %}">{{ item.profile.get_role_display }}</span>
+              {% if item.profile.is_suspended %}
+                <span class="app-pill app-pill-danger">Suspended</span>
+              {% endif %}
+              {% if item.profile.must_reset_password %}
+                <span class="app-pill app-pill-warning">Reset required</span>
+              {% endif %}
+            </div>
+          </div>
+
+          <form method="post" class="grid gap-3 xl:grid-cols-[minmax(0,180px)_minmax(0,1fr)_auto]">
+            {% csrf_token %}
+            <input type="hidden" name="user_id" value="{{ item.id }}">
+            <div>
+              <label class="app-label" for="quota-{{ item.id }}">Storage quota (MB)</label>
+              <input id="quota-{{ item.id }}" type="number" name="storage_quota_mb" min="256" step="256" value="{{ item.profile.storage_quota_mb }}" class="app-form-control">
+            </div>
+            <div>
+              <label class="app-label" for="notes-{{ item.id }}">Admin notes</label>
+              <textarea id="notes-{{ item.id }}" name="admin_notes" rows="2" class="app-form-control app-form-textarea" placeholder="Internal risk notes, follow-up, or exception context">{{ item.profile.admin_notes }}</textarea>
+            </div>
+            <div class="flex items-end">
+              <button type="submit" name="action" value="save_profile" class="app-btn app-btn-primary w-full">Save</button>
+            </div>
+          </form>
+
+          <div class="admin-user-actions">
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="user_id" value="{{ item.id }}">
+              <button type="submit" name="action" value="toggle_suspend" class="app-btn app-btn-secondary">{% if item.profile.is_suspended %}Reactivate{% else %}Suspend{% endif %}</button>
+            </form>
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="user_id" value="{{ item.id }}">
+              <button type="submit" name="action" value="toggle_role" class="app-btn app-btn-secondary">{% if item.profile.role == 'admin' %}Demote to member{% else %}Promote to admin{% endif %}</button>
+            </form>
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="user_id" value="{{ item.id }}">
+              <button type="submit" name="action" value="toggle_reset" class="app-btn app-btn-secondary">{% if item.profile.must_reset_password %}Clear reset flag{% else %}Require password reset{% endif %}</button>
+            </form>
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="user_id" value="{{ item.id }}">
+              <button type="submit" name="action" value="grant_bonus" class="app-btn app-btn-secondary">Grant +1 GB</button>
+            </form>
+            <a href="{% url 'chat_workspace' %}{% if item.chat_room %}?room={{ item.chat_room.id }}{% endif %}" class="app-btn app-btn-secondary">Open chat</a>
+          </div>
+        </article>
+      {% empty %}
+        <div class="rounded-2xl border border-dashed border-slate-300 px-4 py-6 text-sm text-slate-500">No users matched your search.</div>
+      {% endfor %}
+    </div>
+  </section>
+</section>
+{% endblock %}

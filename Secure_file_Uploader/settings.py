@@ -1,5 +1,6 @@
-from pathlib import Path
 import os
+from importlib.util import find_spec
+from pathlib import Path
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -10,6 +11,10 @@ SECRET_KEY = os.getenv(
 )
 DEBUG = os.getenv("DJANGO_DEBUG", "True").lower() == "true"
 ALLOWED_HOSTS = os.getenv("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-5.4-mini")
+
+CHANNELS_AVAILABLE = find_spec("channels") is not None
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -20,6 +25,9 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "uploader",
 ]
+
+if CHANNELS_AVAILABLE:
+    INSTALLED_APPS.append("channels")
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -32,6 +40,7 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = "Secure_file_Uploader.urls"
+ASGI_APPLICATION = "Secure_file_Uploader.asgi.application"
 
 TEMPLATES = [
     {
@@ -80,6 +89,13 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "/login/"
 LOGIN_REDIRECT_URL = "/dashboard/"
 LOGOUT_REDIRECT_URL = "/login/"
+AUTHENTICATION_BACKENDS = ["uploader.backends.EmailOrUsernameModelBackend"]
+if CHANNELS_AVAILABLE:
+    CHANNEL_LAYERS = {
+        "default": {
+            "BACKEND": "channels.layers.InMemoryChannelLayer",
+        }
+    }
 
 SESSION_COOKIE_HTTPONLY = True
 CSRF_COOKIE_HTTPONLY = False

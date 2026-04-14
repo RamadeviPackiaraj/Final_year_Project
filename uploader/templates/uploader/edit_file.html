@@ -1,48 +1,81 @@
 {% extends 'base.html' %}
-{% block title %}Edit File | Secure File Manager{% endblock %}
+{% block title %}Edit File | SecureVault{% endblock %}
 {% block content %}
-<section class="panel auth-shell">
-  <div class="file-meta">
-    <div>
-      <p class="eyebrow">Version-controlled editing</p>
-      <h1>Edit {{ file_obj.display_name }}</h1>
-    </div>
-    <span class="tag">Current version v{{ file_obj.version }}</span>
+<section class="space-y-6">
+  <div class="rounded-[2rem] border border-[#efc9a8] bg-[linear-gradient(180deg,#fffaf5_0%,#fff4ea_100%)] p-6 shadow-soft sm:p-8">
+    <a href="{{ return_url }}" class="inline-flex items-center gap-2 rounded-2xl border border-[#efc9a8] bg-white px-4 py-2 text-sm font-semibold text-[#7c2d12] transition hover:bg-[#fff4ea]">
+      <i data-lucide="arrow-left" class="h-4 w-4"></i>
+      Back to files
+    </a>
+    <p class="text-sm font-bold uppercase tracking-[0.22em] text-app-primary">Edit file</p>
+    <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-[#111827] sm:text-4xl">{{ file_obj.display_name }}</h1>
+    <p class="mt-3 text-base leading-7 text-app-muted">Update metadata or replace the file while keeping the workflow consistent with the rest of the workspace.</p>
   </div>
-  <form method="post" enctype="multipart/form-data" class="stack" style="margin-top: 24px;">
-    {% csrf_token %}
-    <div class="field-group">
-      <label>Title</label>
-      {{ form.title }}
-    </div>
-    <div class="field-group">
-      <label>Replace file</label>
-      {{ form.file }}
-    </div>
-    <div class="field-row">
-      <div class="field-group">
-        <label>Compression mode</label>
-        {{ form.compression_mode }}
+
+  <div class="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
+    <section class="rounded-[2rem] border border-[#efc9a8] bg-white p-6 shadow-soft">
+      <div class="mb-5 flex items-start justify-between gap-4">
+        <div>
+          <p class="text-sm font-bold uppercase tracking-[0.22em] text-app-primary">Version details</p>
+          <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-[#111827]">Update this file</h2>
+        </div>
+        <span class="rounded-full border border-[#efc9a8] bg-[#fffaf6] px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-app-primary">v{{ file_obj.version }}</span>
       </div>
-      <div class="field-group">
-        <label>Target size</label>
-        {{ form.target_size }}
+
+      <form method="post" enctype="multipart/form-data" class="space-y-5">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ return_url }}">
+        <div>
+          <label for="id_title" class="mb-2 block text-sm font-semibold text-[#334155]">Title</label>
+          {{ form.title }}
+        </div>
+        <div>
+          <label for="id_file" class="mb-2 block text-sm font-semibold text-[#334155]">Replace file</label>
+          {{ form.file }}
+        </div>
+        <div class="grid gap-5 md:grid-cols-2">
+          <div>
+            <label for="id_compression_mode" class="mb-2 block text-sm font-semibold text-[#334155]">Compression mode</label>
+            {{ form.compression_mode }}
+          </div>
+          <div>
+            <label for="id_target_size" class="mb-2 block text-sm font-semibold text-[#334155]">Target size</label>
+            {{ form.target_size }}
+          </div>
+        </div>
+        <div class="grid gap-5 md:grid-cols-2">
+          <div>
+            <label for="id_target_unit" class="mb-2 block text-sm font-semibold text-[#334155]">Target unit</label>
+            {{ form.target_unit }}
+          </div>
+          <div>
+            <label for="id_relative_path" class="mb-2 block text-sm font-semibold text-[#334155]">Relative path</label>
+            {{ form.relative_path }}
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <button type="submit" class="inline-flex items-center gap-2 rounded-2xl bg-app-primary px-5 py-3 text-sm font-semibold text-white shadow-glow transition hover:bg-[#9a3412]">
+            <i data-lucide="check" class="h-4 w-4"></i>
+            Save changes
+          </button>
+          <a href="{{ return_url }}" class="inline-flex items-center gap-2 rounded-2xl border border-[#efc9a8] bg-white px-5 py-3 text-sm font-semibold text-[#7c2d12] transition hover:bg-[#fff4ea]">
+            <i data-lucide="arrow-left" class="h-4 w-4"></i>
+            Back to files
+          </a>
+        </div>
+      </form>
+    </section>
+
+    <aside class="rounded-[2rem] border border-[#efc9a8] bg-[linear-gradient(180deg,#fff9f4_0%,#fff4ea_100%)] p-6 shadow-soft">
+      <div class="mb-4">
+        <p class="text-sm font-bold uppercase tracking-[0.22em] text-app-primary">Editing notes</p>
+        <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-[#111827]">What changes here</h2>
       </div>
-    </div>
-    <div class="field-row">
-      <div class="field-group">
-        <label>Target unit</label>
-        {{ form.target_unit }}
+      <div class="space-y-3">
+        <div class="rounded-[1.4rem] border border-[#f3d7bf] bg-white px-4 py-4 text-sm leading-7 text-app-muted">Replacing the source file increments the version so the workspace keeps a clean editing history.</div>
+        <div class="rounded-[1.4rem] border border-[#f3d7bf] bg-white px-4 py-4 text-sm leading-7 text-app-muted">Metadata updates help keep titles, paths, and compression settings readable without changing the rest of the library.</div>
       </div>
-      <div class="field-group">
-        <label>Relative path</label>
-        {{ form.relative_path }}
-      </div>
-    </div>
-    <div class="action-row">
-      <button type="submit" class="button button-primary">Save Changes</button>
-      <a href="{% url 'uploaded_files' %}" class="button button-secondary">Back to Files</a>
-    </div>
-  </form>
+    </aside>
+  </div>
 </section>
 {% endblock %}

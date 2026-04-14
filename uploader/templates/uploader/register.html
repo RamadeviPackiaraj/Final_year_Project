@@ -1,48 +1,480 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block title %}Register | Secure File Manager{% endblock %}
+{% block title %}Register | SecureVault{% endblock %}
+
+{% block extra_head %}
+<style>
+  body {
+    background: linear-gradient(180deg, #fff3e6 0%, #fde6cf 55%, #f7d7b5 100%);
+  }
+
+  body > div.min-h-screen {
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at top left, rgba(251, 146, 60, 0.22), transparent 28%),
+      radial-gradient(circle at bottom right, rgba(249, 115, 22, 0.16), transparent 22%),
+      linear-gradient(180deg, #fff4e8 0%, #fde7cf 52%, #f6d3ae 100%) !important;
+  }
+
+  .guest-header-shell {
+    background: rgba(255, 248, 241, 0.96) !important;
+    border-color: rgba(154, 52, 18, 0.12) !important;
+    box-shadow: 0 12px 30px rgba(154, 52, 18, 0.10);
+    backdrop-filter: none !important;
+  }
+
+  .guest-brand-title {
+    color: #7c2d12 !important;
+  }
+
+  .guest-brand-copy {
+    color: #9a3412 !important;
+  }
+
+  .guest-login-link {
+    color: #9a3412 !important;
+  }
+
+  .guest-login-link:hover {
+    color: #7c2d12 !important;
+  }
+
+  .guest-register-link {
+    background: #9a3412 !important;
+    box-shadow: none !important;
+  }
+
+  .guest-register-link:hover {
+    background: #7c2d12 !important;
+  }
+
+  .register-page-clean {
+    max-width: min(1180px, calc(100vw - 64px));
+    margin: 0 auto;
+  }
+
+  .register-clean-shell {
+    display: grid;
+    grid-template-columns: minmax(360px, 1fr) minmax(360px, 0.86fr);
+    gap: 18px;
+    align-items: stretch;
+    background: #fffdfb;
+    border: 1px solid rgba(120, 53, 15, 0.08);
+    border-radius: 24px;
+    box-shadow: 0 24px 60px rgba(154, 52, 18, 0.10);
+    padding: 14px;
+    min-height: calc(100vh - 150px);
+  }
+
+  .register-clean-left,
+  .register-clean-right {
+    border-radius: 20px;
+    min-height: 0;
+  }
+
+  .register-clean-left {
+    background: linear-gradient(180deg, #fff8f1 0%, #fff2e6 100%);
+    border: 1px solid rgba(154, 52, 18, 0.10);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100%;
+  }
+
+  .register-clean-image-wrap {
+    border-radius: 22px;
+    background: linear-gradient(180deg, #fff8f2 0%, #ffe8d2 100%);
+    padding: 12px;
+    height: 100%;
+    min-height: 100%;
+    display: flex;
+    align-items: stretch;
+  }
+
+  .register-clean-image {
+    width: 100%;
+    height: 100%;
+    min-height: 430px;
+    object-fit: cover;
+    border-radius: 16px;
+    display: block;
+    background: transparent;
+  }
+
+  .register-clean-right {
+    background: linear-gradient(180deg, #fff9f4 0%, #fff3e9 100%);
+    border: 1px solid rgba(154, 52, 18, 0.10);
+    padding: 28px 30px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .register-clean-top {
+    display: grid;
+    gap: 12px;
+    width: min(100%, 520px);
+  }
+
+  .register-clean-kicker {
+    color: #9a3412;
+    font-size: 0.92rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+  }
+
+  .register-clean-top h2 {
+    margin: 0;
+    color: #111827;
+    font-size: 1.7rem;
+    line-height: 1.08;
+    letter-spacing: -0.04em;
+    font-weight: 800;
+  }
+
+  .register-clean-top p {
+    margin: 0;
+    color: #64748b;
+    font-size: 0.95rem;
+    line-height: 1.55;
+    max-width: 24rem;
+  }
+
+  .register-clean-form {
+    margin-top: 22px;
+    display: grid;
+    gap: 14px;
+    width: min(100%, 520px);
+  }
+
+  .register-clean-grid {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .register-clean-field {
+    display: grid;
+  }
+
+  .register-clean-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    color: #334155;
+    font-size: 0.93rem;
+    font-weight: 700;
+  }
+
+  .register-clean-label i {
+    width: 16px;
+    height: 16px;
+    color: #b45309;
+  }
+
+  .register-clean-form input[type='text'],
+  .register-clean-form input[type='email'],
+  .register-clean-form input[type='password'] {
+    width: 100%;
+    border: 1px solid #efc9a8 !important;
+    border-radius: 14px !important;
+    background: #fffaf5 !important;
+    color: #7c2d12 !important;
+    padding: 14px 16px !important;
+    outline: none;
+    transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+  }
+
+  .register-clean-form input::placeholder {
+    color: #c08457 !important;
+  }
+
+  .register-clean-form input:focus {
+    border-color: #c2410c !important;
+    background: #ffffff !important;
+    box-shadow: 0 0 0 4px rgba(194, 65, 12, 0.12) !important;
+  }
+
+  .register-clean-strength {
+    border: 1px solid rgba(154, 52, 18, 0.10);
+    background: rgba(255, 248, 241, 0.92);
+    border-radius: 16px;
+    padding: 14px 16px;
+  }
+
+  .register-clean-strength-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .register-clean-strength-title {
+    color: #111827;
+    font-size: 0.92rem;
+    font-weight: 700;
+  }
+
+  .register-clean-strength-text {
+    margin-top: 4px;
+    color: #64748b;
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+
+  .register-clean-strength-badge {
+    border-radius: 999px;
+    padding: 6px 10px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    background: rgba(180, 83, 9, 0.10);
+    color: #b45309;
+  }
+
+  .register-clean-strength-track {
+    margin-top: 12px;
+    height: 8px;
+    border-radius: 999px;
+    background: #f4d7bb;
+    overflow: hidden;
+  }
+
+  .register-clean-strength-bar {
+    height: 8px;
+    width: 25%;
+    border-radius: 999px;
+    background: #ef4444;
+    transition: width 300ms ease, background 300ms ease;
+  }
+
+  .register-clean-submit {
+    width: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border: 0;
+    border-radius: 14px;
+    background: #b45309;
+    color: #ffffff;
+    padding: 14px 18px;
+    font-size: 0.98rem;
+    font-weight: 700;
+    transition: background 160ms ease, transform 160ms ease;
+  }
+
+  .register-clean-submit:hover {
+    background: #9a3412;
+    transform: translateY(-1px);
+  }
+
+  .register-clean-submit i {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+
+  .register-clean-footer {
+    margin-top: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    color: #64748b;
+    font-size: 0.95rem;
+    width: min(100%, 520px);
+  }
+
+  .register-clean-footer a {
+    color: #b45309;
+    font-weight: 700;
+  }
+
+  @media (max-width: 1100px) {
+    .register-clean-shell {
+      grid-template-columns: 1fr;
+      min-height: auto;
+    }
+
+    .register-clean-left,
+    .register-clean-right {
+      min-height: auto;
+    }
+
+    .register-clean-image {
+      min-height: 260px;
+    }
+
+    .register-clean-right {
+      justify-content: flex-start;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .register-page-clean {
+      max-width: calc(100vw - 24px);
+    }
+
+    .register-clean-shell {
+      padding: 16px;
+      border-radius: 18px;
+      min-height: auto;
+    }
+
+    .register-clean-left,
+    .register-clean-right {
+      padding: 22px;
+      border-radius: 18px;
+    }
+
+    .register-clean-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .register-clean-image {
+      min-height: 220px;
+    }
+  }
+</style>
+{% endblock %}
+
 {% block content %}
-<section class="auth-shell auth-grid">
-  <div class="panel">
-    <p class="eyebrow">Create Account</p>
-    <h1>Register</h1>
-    <p class="lead">Set up your personal secure workspace.</p>
-    <form method="post" class="form-stack" style="margin-top: 24px;">
-      {% csrf_token %}
-      <div class="field-grid">
-        <div>
-          <label>Username</label>
-          {{ form.username }}
-        </div>
-        <div>
-          <label>Email</label>
-          {{ form.email }}
-        </div>
+<section class="register-page-clean">
+  <div class="register-clean-shell">
+    <div class="register-clean-left">
+      <div class="register-clean-image-wrap">
+        <img
+          src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=80"
+          alt="Organized desk with laptop and documents for secure file management"
+          class="register-clean-image"
+        >
       </div>
-      <div class="field-grid">
-        <div>
-          <label>First name</label>
-          {{ form.first_name }}
+    </div>
+
+    <div class="register-clean-right">
+      <div class="register-clean-top">
+        <div class="register-clean-kicker">Create account</div>
+        <h2>Register for SecureVault</h2>
+        <p>Set up your secure workspace and start managing files with a cleaner, simpler signup flow.</p>
+      </div>
+
+      <form method="post" class="register-clean-form">
+        {% csrf_token %}
+        <div class="register-clean-grid">
+          <div class="register-clean-field">
+            <label for="id_username" class="register-clean-label">
+              <i data-lucide="user"></i>
+              Username
+            </label>
+            {{ form.username }}
+          </div>
+          <div class="register-clean-field">
+            <label for="id_email" class="register-clean-label">
+              <i data-lucide="mail"></i>
+              Email
+            </label>
+            {{ form.email }}
+          </div>
         </div>
-        <div>
-          <label>Last name</label>
-          {{ form.last_name }}
+
+        <div class="register-clean-grid">
+          <div class="register-clean-field">
+            <label for="id_first_name" class="register-clean-label">
+              <i data-lucide="badge-plus"></i>
+              First name
+            </label>
+            {{ form.first_name }}
+          </div>
+          <div class="register-clean-field">
+            <label for="id_last_name" class="register-clean-label">
+              <i data-lucide="badge-check"></i>
+              Last name
+            </label>
+            {{ form.last_name }}
+          </div>
         </div>
+
+        <div class="register-clean-grid">
+          <div class="register-clean-field">
+            <label for="id_password1" class="register-clean-label">
+              <i data-lucide="key-round"></i>
+              Password
+            </label>
+            {{ form.password1 }}
+          </div>
+          <div class="register-clean-field">
+            <label for="id_password2" class="register-clean-label">
+              <i data-lucide="shield-check"></i>
+              Confirm password
+            </label>
+            {{ form.password2 }}
+          </div>
+        </div>
+
+        <div class="register-clean-strength">
+          <div class="register-clean-strength-head">
+            <div>
+              <div class="register-clean-strength-title">Password strength</div>
+              <div id="passwordStrengthText" class="register-clean-strength-text">Use at least 8 characters with a mix of letters, numbers, and symbols.</div>
+            </div>
+            <span id="passwordStrengthBadge" class="register-clean-strength-badge">Weak</span>
+          </div>
+          <div class="register-clean-strength-track">
+            <div id="passwordStrengthBar" class="register-clean-strength-bar"></div>
+          </div>
+        </div>
+
+        <button type="submit" class="register-clean-submit"><i data-lucide="user-plus"></i><span>Create account</span></button>
+      </form>
+
+      <div class="register-clean-footer">
+        <span>Already have an account?</span>
+        <a href="{% url 'login' %}">Login</a>
       </div>
-      <div>
-        <label>Password</label>
-        {{ form.password1 }}
-      </div>
-      <div>
-        <label>Confirm password</label>
-        {{ form.password2 }}
-      </div>
-      <button type="submit" class="button button-primary">Create Account</button>
-      <p class="meta">Already registered? <a href="{% url 'login' %}">Login</a></p>
-    </form>
-  </div>
-  <div class="panel art-card">
-    <img src="{% static 'images/upload-hero.svg' %}" alt="Register visual" class="scene-image">
+    </div>
   </div>
 </section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const passwordInput = document.getElementById('id_password1');
+  const strengthBar = document.getElementById('passwordStrengthBar');
+  const strengthText = document.getElementById('passwordStrengthText');
+  const strengthBadge = document.getElementById('passwordStrengthBadge');
+
+  if (passwordInput) {
+    passwordInput.addEventListener('input', () => {
+      const value = passwordInput.value;
+      let score = 0;
+      if (value.length >= 8) score += 1;
+      if (/[A-Z]/.test(value) && /[a-z]/.test(value)) score += 1;
+      if (/\d/.test(value)) score += 1;
+      if (/[^A-Za-z0-9]/.test(value)) score += 1;
+
+      const states = {
+        0: { width: '25%', label: 'Weak', text: 'Start with 8+ characters.', bar: '#ef4444', badge: 'rgba(239, 68, 68, 0.12)', badgeText: '#dc2626' },
+        1: { width: '35%', label: 'Weak', text: 'Add uppercase, numbers, or symbols.', bar: '#ef4444', badge: 'rgba(239, 68, 68, 0.12)', badgeText: '#dc2626' },
+        2: { width: '55%', label: 'Fair', text: 'Good start. Add more variety for a stronger password.', bar: '#f59e0b', badge: 'rgba(245, 158, 11, 0.14)', badgeText: '#b45309' },
+        3: { width: '75%', label: 'Good', text: 'Strong enough for most workspaces.', bar: '#ea580c', badge: 'rgba(234, 88, 12, 0.12)', badgeText: '#c2410c' },
+        4: { width: '100%', label: 'Strong', text: 'Excellent password strength.', bar: '#16a34a', badge: 'rgba(22, 163, 74, 0.12)', badgeText: '#15803d' }
+      };
+
+      const state = states[score];
+      strengthBar.style.width = state.width;
+      strengthBar.style.background = state.bar;
+      strengthText.textContent = state.text;
+      strengthBadge.textContent = state.label;
+      strengthBadge.style.background = state.badge;
+      strengthBadge.style.color = state.badgeText;
+    });
+  }
+</script>
 {% endblock %}

@@ -1,28 +1,338 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block title %}Login | Secure File Manager{% endblock %}
+{% block title %}Login | SecureVault{% endblock %}
+
+{% block extra_head %}
+<style>
+  body {
+    background: linear-gradient(180deg, #fff3e6 0%, #fde6cf 55%, #f7d7b5 100%);
+  }
+
+  body > div.min-h-screen {
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at top left, rgba(251, 146, 60, 0.22), transparent 28%),
+      radial-gradient(circle at bottom right, rgba(249, 115, 22, 0.16), transparent 22%),
+      linear-gradient(180deg, #fff4e8 0%, #fde7cf 52%, #f6d3ae 100%) !important;
+  }
+
+  .guest-header-shell {
+    background: rgba(255, 248, 241, 0.96) !important;
+    border-color: rgba(154, 52, 18, 0.12) !important;
+    box-shadow: 0 12px 30px rgba(154, 52, 18, 0.10);
+    backdrop-filter: none !important;
+  }
+
+  .guest-brand-title {
+    color: #7c2d12 !important;
+  }
+
+  .guest-brand-copy {
+    color: #9a3412 !important;
+  }
+
+  .guest-login-link {
+    color: #9a3412 !important;
+  }
+
+  .guest-login-link:hover {
+    color: #7c2d12 !important;
+  }
+
+  .guest-register-link {
+    background: #9a3412 !important;
+    box-shadow: none !important;
+  }
+
+  .guest-register-link:hover {
+    background: #7c2d12 !important;
+  }
+
+  .login-page-clean {
+    max-width: min(1180px, calc(100vw - 64px));
+    margin: 0 auto;
+  }
+
+  .login-clean-shell {
+    display: grid;
+    grid-template-columns: minmax(360px, 1.02fr) minmax(320px, 0.78fr);
+    gap: 18px;
+    align-items: stretch;
+    background: #fffdfb;
+    border: 1px solid rgba(120, 53, 15, 0.08);
+    border-radius: 24px;
+    box-shadow: 0 24px 60px rgba(154, 52, 18, 0.10);
+    padding: 14px;
+    min-height: calc(100vh - 150px);
+  }
+
+  .login-clean-left,
+  .login-clean-right {
+    border-radius: 20px;
+    min-height: 0;
+  }
+
+  .login-clean-left {
+    background: linear-gradient(180deg, #fff8f1 0%, #fff2e6 100%);
+    border: 1px solid rgba(154, 52, 18, 0.10);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100%;
+  }
+
+  .login-clean-image-wrap {
+    border-radius: 22px;
+    background: linear-gradient(180deg, #fff8f2 0%, #ffe8d2 100%);
+    padding: 12px;
+    height: 100%;
+    min-height: 100%;
+    display: flex;
+    align-items: stretch;
+  }
+
+  .login-clean-image {
+    width: 100%;
+    height: 100%;
+    min-height: 430px;
+    object-fit: cover;
+    border-radius: 16px;
+    display: block;
+    background: transparent;
+  }
+
+  .login-clean-right {
+    background: linear-gradient(180deg, #fff9f4 0%, #fff3e9 100%);
+    border: 1px solid rgba(154, 52, 18, 0.10);
+    padding: 28px 30px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .login-clean-right-top {
+    display: grid;
+    gap: 12px;
+    width: min(100%, 500px);
+  }
+
+  .login-clean-kicker {
+    color: #9a3412;
+    font-size: 0.92rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+  }
+
+  .login-clean-right h2 {
+    margin: 0;
+    color: #111827;
+    font-size: 1.7rem;
+    line-height: 1.08;
+    letter-spacing: -0.04em;
+    font-weight: 800;
+  }
+
+  .login-clean-right p {
+    margin: 0;
+    color: #64748b;
+    font-size: 0.95rem;
+    line-height: 1.55;
+    max-width: 24rem;
+  }
+
+  .login-clean-form {
+    margin-top: 22px;
+    display: grid;
+    gap: 14px;
+    width: min(100%, 500px);
+  }
+
+  .login-clean-form > div {
+    display: grid;
+    gap: 0;
+  }
+
+  .login-clean-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    color: #334155;
+    font-size: 0.93rem;
+    font-weight: 700;
+  }
+
+  .login-clean-label i {
+    width: 16px;
+    height: 16px;
+    color: #b45309;
+  }
+
+  .login-clean-input {
+    width: 100%;
+    border: 1px solid #efc9a8 !important;
+    border-radius: 14px;
+    background: #fffaf5 !important;
+    color: #c97d4a !important;
+    padding: 14px 16px;
+    outline: none;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+  }
+
+  .login-clean-input::placeholder {
+    color: #c97d4a !important;
+  }
+
+  .login-clean-input:focus {
+    border-color: #c2410c !important;
+    background: #fffaf5 !important;
+    box-shadow: 0 0 0 4px rgba(194, 65, 12, 0.12);
+  }
+
+  .login-clean-input:-webkit-autofill,
+  .login-clean-input:-webkit-autofill:hover,
+  .login-clean-input:-webkit-autofill:focus {
+    -webkit-text-fill-color: #c97d4a !important;
+    -webkit-box-shadow: 0 0 0 1000px #fffaf5 inset !important;
+    border: 1px solid #efc9a8 !important;
+    transition: background-color 9999s ease-in-out 0s;
+  }
+
+  .login-clean-submit {
+    width: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border: 0;
+    border-radius: 14px;
+    background: #b45309;
+    color: #ffffff;
+    padding: 14px 18px;
+    font-size: 0.98rem;
+    font-weight: 700;
+    transition: background 160ms ease, transform 160ms ease;
+  }
+
+  .login-clean-submit:hover {
+    background: #9a3412;
+    transform: translateY(-1px);
+  }
+
+  .login-clean-submit i {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+
+  .login-clean-footer {
+    margin-top: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    color: #64748b;
+    font-size: 0.95rem;
+    width: min(100%, 500px);
+  }
+
+  .login-clean-footer a {
+    color: #b45309;
+    font-weight: 700;
+  }
+
+  @media (max-width: 1100px) {
+    .login-clean-shell {
+      grid-template-columns: 1fr;
+      min-height: auto;
+    }
+
+    .login-clean-left,
+    .login-clean-right {
+      min-height: auto;
+    }
+
+    .login-clean-image {
+      min-height: 260px;
+    }
+
+    .login-clean-right {
+      justify-content: flex-start;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .login-page-clean {
+      max-width: calc(100vw - 24px);
+    }
+
+    .login-clean-shell {
+      padding: 16px;
+      border-radius: 18px;
+      min-height: auto;
+    }
+
+    .login-clean-left,
+    .login-clean-right {
+      padding: 22px;
+      border-radius: 18px;
+    }
+
+    .login-clean-image {
+      min-height: 220px;
+    }
+  }
+</style>
+{% endblock %}
+
 {% block content %}
-<section class="auth-shell auth-grid">
-  <div class="panel art-card">
-    <img src="{% static 'images/dashboard-hero.svg' %}" alt="Login visual" class="scene-image">
-  </div>
-  <div class="panel">
-    <p class="eyebrow">Welcome Back</p>
-    <h1>Login</h1>
-    <p class="lead">Access your secure workspace.</p>
-    <form method="post" class="form-stack" style="margin-top: 24px;">
-      {% csrf_token %}
-      <div>
-        <label>Username</label>
-        <input type="text" name="username" required>
+<section class="login-page-clean">
+  <div class="login-clean-shell">
+    <div class="login-clean-left">
+      <div class="login-clean-image-wrap">
+        <img
+          src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=80"
+          alt="Organized desk with laptop and documents for secure file management"
+          class="login-clean-image"
+        >
       </div>
-      <div>
-        <label>Password</label>
-        <input type="password" name="password" required>
+    </div>
+
+    <div class="login-clean-right">
+      <div class="login-clean-right-top">
+        <div class="login-clean-kicker">Welcome back</div>
+        <h2>Login to SecureVault</h2>
+        <p>Access your secure workspace and continue managing your files without distraction.</p>
       </div>
-      <button type="submit" class="button button-primary">Login</button>
-      <p class="meta">New here? <a href="{% url 'register' %}">Create an account</a></p>
-    </form>
+
+      <form method="post" class="login-clean-form">
+        {% csrf_token %}
+        <div>
+          <label for="username" class="login-clean-label">
+            <i data-lucide="user"></i>
+            Email or username
+          </label>
+          <input type="text" id="username" name="username" placeholder="Enter your email or username" required class="login-clean-input">
+        </div>
+        <div>
+          <label for="password" class="login-clean-label">
+            <i data-lucide="key-round"></i>
+            Password
+          </label>
+          <input type="password" id="password" name="password" placeholder="Enter your password" required class="login-clean-input">
+        </div>
+        <button type="submit" class="login-clean-submit"><i data-lucide="log-in"></i><span>Log in securely</span></button>
+      </form>
+
+      <div class="login-clean-footer">
+        <span>New to SecureVault?</span>
+        <a href="{% url 'register' %}">Create account</a>
+      </div>
+    </div>
   </div>
 </section>
 {% endblock %}

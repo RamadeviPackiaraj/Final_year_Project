@@ -7,9 +7,30 @@ from .models import UploadedFile, UserProfile
 
 class StyledFormMixin:
     def apply_common_styles(self):
-        for field in self.fields.values():
-            existing = field.widget.attrs.get("class", "")
-            field.widget.attrs["class"] = f"{existing} app-input".strip()
+        for name, field in self.fields.items():
+            attrs = field.widget.attrs
+            existing = attrs.get("class", "")
+            input_class = "app-form-control"
+            if isinstance(field.widget, forms.Textarea):
+                input_class += " app-form-textarea"
+            elif isinstance(field.widget, forms.ClearableFileInput):
+                input_class = "app-file-input"
+            elif isinstance(field.widget, forms.HiddenInput):
+                input_class = existing
+            field.widget.attrs["class"] = f"{existing} {input_class}".strip()
+            field.widget.attrs.pop("style", None)
+
+            if not isinstance(field.widget, forms.HiddenInput):
+                field.widget.attrs.setdefault("autocomplete", "off")
+
+            if name == "title":
+                field.widget.attrs.setdefault("placeholder", "Project brief")
+            if name == "folder_name":
+                field.widget.attrs.setdefault("placeholder", "Team / folder")
+            if name == "target_size":
+                field.widget.attrs.setdefault("placeholder", "25")
+            if name == "storage_quota_mb":
+                field.widget.attrs.setdefault("placeholder", "5120")
 
 
 class UploadFileForm(StyledFormMixin, forms.ModelForm):

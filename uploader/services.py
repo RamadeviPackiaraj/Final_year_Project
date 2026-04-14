@@ -3,9 +3,12 @@ import hashlib
 import hmac
 import html
 import io
+import json
+import logging
 import mimetypes
 import os
 import re
+import requests
 import zlib
 import zipfile
 from collections import Counter
@@ -58,6 +61,13 @@ STOP_WORDS = {
     "my", "me", "show", "recent", "latest", "files", "file",
 }
 
+RTF_DESTINATIONS = {
+    "fonttbl", "colortbl", "stylesheet", "info", "pict", "object", "fldinst",
+    "header", "footer", "headerl", "headerr", "footerl", "footerr", "annotation",
+    "latentstyles", "listtable", "listoverridetable", "generator", "themedata",
+    "datastore", "xmlnstbl", "rsidtbl", "mathpr", "colorschememapping",
+}
+
 SENSITIVE_PATTERNS = {
     "emails": r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b",
     "phones": r"\b(?:\+?\d{1,3}[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)\d{3}[-.\s]?\d{4}\b",
@@ -65,6 +75,8 @@ SENSITIVE_PATTERNS = {
 }
 
 _EMBEDDING_MODEL = None
+OPENAI_TIMEOUT_SECONDS = 45
+logger = logging.getLogger(__name__)
 
 
 def get_fernet():
@@ -214,19 +226,160 @@ def _extract_xlsx_text_basic(raw_bytes: bytes) -> str:
         return ""
 
 
+def _strip_rtf_ignorable_groups(text: str) -> str:
+    result: list[str] = []
+    index = 0
+    length = len(text)
+
+    while index < length:
+        if text[index] != "{":
+            result.append(text[index])
+            index += 1
+            continue
+
+        cursor = index + 1
+        while cursor < length and text[cursor].isspace():
+            cursor += 1
+        if cursor < length and text[cursor:cursor + 2] == r"\*":
+            cursor += 2
+            while cursor < length and text[cursor].isspace():
+                cursor += 1
+        destination_match = re.match(r"\\([a-zA-Z]+)", text[cursor:])
+        if destination_match and destination_match.group(1).lower() in RTF_DESTINATIONS:
+            depth = 1
+            cursor += len(destination_match.group(0))
+            while cursor < length and depth:
+                if text[cursor] == "{":
+                    depth += 1
+                elif text[cursor] == "}":
+                    depth -= 1
+                cursor += 1
+            index = cursor
+            continue
+
+        result.append(text[index])
+        index += 1
+
+    return "".join(result)
+
+
 def _extract_rtf_text(raw_bytes: bytes) -> str:
     text = raw_bytes.decode("latin-1", errors="ignore")
-    text = re.sub(r"\\'[0-9a-fA-F]{2}", " ", text)
-    text = re.sub(r"\\par[d]?|\\line", "\n", text)
-    text = re.sub(r"\\[a-zA-Z]+\d* ?", "", text)
-    text = text.replace("{", "").replace("}", "")
-    return html.unescape(re.sub(r"\s+", " ", text)).strip()
+    text = _strip_rtf_ignorable_groups(text)
+    output: list[str] = []
+    group_stack = []
+    skip_depth = 0
+    index = 0
+
+    while index < len(text):
+        char = text[index]
+
+        if char == "{":
+            group_stack.append(skip_depth)
+            index += 1
+            continue
+
+        if char == "}":
+            if group_stack:
+                skip_depth = group_stack.pop()
+            index += 1
+            continue
+
+        if char == "\\":
+            if text[index:index + 2] in {"\\{", "\\}", "\\\\"}:
+                if skip_depth == 0:
+                    output.append(text[index + 1])
+                index += 2
+                continue
+
+            if text[index:index + 2] == "\\*":
+                match = re.match(r"\\\*\\([a-zA-Z]+)", text[index:])
+                if match and match.group(1).lower() in RTF_DESTINATIONS:
+                    skip_depth = len(group_stack) + 1
+                index += 2
+                continue
+
+            hex_match = re.match(r"\\'([0-9a-fA-F]{2})", text[index:])
+            if hex_match:
+                if skip_depth == 0:
+                    try:
+                        output.append(bytes.fromhex(hex_match.group(1)).decode("cp1252"))
+                    except Exception:
+                        pass
+                index += len(hex_match.group(0))
+                continue
+
+            unicode_match = re.match(r"\\u(-?\d+)\??", text[index:])
+            if unicode_match:
+                if skip_depth == 0:
+                    value = int(unicode_match.group(1))
+                    if value < 0:
+                        value += 65536
+                    output.append(chr(value))
+                index += len(unicode_match.group(0))
+                continue
+
+            control_match = re.match(r"\\([a-zA-Z]+)(-?\d*) ?", text[index:])
+            if control_match:
+                control = control_match.group(1).lower()
+                if skip_depth == 0:
+                    if control in {"par", "line"}:
+                        output.append("\n")
+                    elif control in {"tab"}:
+                        output.append("\t")
+                    elif control in {"emdash"}:
+                        output.append("-")
+                    elif control in {"endash"}:
+                        output.append("-")
+                    elif control in {"lquote", "rquote"}:
+                        output.append("'")
+                    elif control in {"ldblquote", "rdblquote"}:
+                        output.append('"')
+                if control in RTF_DESTINATIONS:
+                    skip_depth = len(group_stack) + 1
+                index += len(control_match.group(0))
+                continue
+
+        if skip_depth == 0:
+            output.append(char)
+        index += 1
+
+    cleaned = clean_extracted_text("".join(output))
+    if len(cleaned) > 2000:
+        paragraphs = [part.strip() for part in re.split(r"\n+", cleaned) if part.strip()]
+        meaningful = [
+            part for part in paragraphs
+            if len(re.findall(r"\b[a-zA-Z]{3,}\b", part)) >= 4
+            and not re.fullmatch(r"(?:[A-Za-z0-9 ()/_-]+;){4,}", part)
+        ]
+        if meaningful:
+            cleaned = "\n".join(meaningful)
+    return cleaned
+
+
+def clean_extracted_text(text: str) -> str:
+    value = html.unescape(text or "")
+    value = "".join(
+        character
+        for character in value
+        if character not in {"\x00"}
+        and not (0xD800 <= ord(character) <= 0xDFFF)
+    )
+    value = value.encode("utf-8", errors="ignore").decode("utf-8", errors="ignore")
+    value = value.replace("\r", "\n")
+    value = re.sub(r"[ \t\f\v]+", " ", value)
+    value = re.sub(r"\n{3,}", "\n\n", value)
+    value = re.sub(r"[^\S\n]+", " ", value)
+    value = re.sub(r"(\\[a-zA-Z]+-?\d* ?){3,}", " ", value)
+    value = re.sub(r"[{}]+", " ", value)
+    value = re.sub(r"(?:\*\w+;?){4,}", " ", value)
+    return value.strip()
 
 
 def extract_text_from_file(filename: str, raw_bytes: bytes) -> str:
     extension = os.path.splitext(filename)[1].lower()
     if extension in {".txt", ".csv", ".md", ".json", ".py", ".js", ".html", ".css"}:
-        return raw_bytes.decode("utf-8", errors="ignore")
+        return clean_extracted_text(raw_bytes.decode("utf-8", errors="ignore"))
 
     if extension == ".rtf":
         return _extract_rtf_text(raw_bytes)
@@ -234,7 +387,7 @@ def extract_text_from_file(filename: str, raw_bytes: bytes) -> str:
     if extension == ".pdf" and PdfReader:
         try:
             reader = PdfReader(io.BytesIO(raw_bytes))
-            return "\n".join((page.extract_text() or "") for page in reader.pages)
+            return clean_extracted_text("\n".join((page.extract_text() or "") for page in reader.pages))
         except Exception:
             pass
     if extension == ".pdf":
@@ -243,17 +396,17 @@ def extract_text_from_file(filename: str, raw_bytes: bytes) -> str:
     if extension in {".docx", ".doc"} and Document:
         try:
             document = Document(io.BytesIO(raw_bytes))
-            return "\n".join(paragraph.text for paragraph in document.paragraphs)
+            return clean_extracted_text("\n".join(paragraph.text for paragraph in document.paragraphs))
         except Exception:
             pass
     if extension == ".docx":
-        return _extract_docx_text_basic(raw_bytes)
+        return clean_extracted_text(_extract_docx_text_basic(raw_bytes))
 
     if extension == ".xlsx":
-        return _extract_xlsx_text_basic(raw_bytes)
+        return clean_extracted_text(_extract_xlsx_text_basic(raw_bytes))
 
     if extension in {".xls", ".doc"}:
-        return raw_bytes.decode("latin-1", errors="ignore")
+        return clean_extracted_text(raw_bytes.decode("latin-1", errors="ignore"))
 
     return ""
 
@@ -311,10 +464,242 @@ def build_fallback_summary(filename: str, mime_type: str, raw_bytes: bytes, extr
     )
 
 
+def openai_is_configured() -> bool:
+    return bool(getattr(settings, "OPENAI_API_KEY", "").strip())
+
+
+def _call_openai_responses(system_prompt: str, user_prompt: str) -> str:
+    api_key = getattr(settings, "OPENAI_API_KEY", "").strip()
+    if not api_key:
+        raise ValueError("OpenAI API key is not configured.")
+
+    response = requests.post(
+        "https://api.openai.com/v1/responses",
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+        },
+        json={
+            "model": getattr(settings, "OPENAI_MODEL", "gpt-5.4-mini"),
+            "input": [
+                {"role": "system", "content": [{"type": "input_text", "text": system_prompt}]},
+                {"role": "user", "content": [{"type": "input_text", "text": user_prompt}]},
+            ],
+        },
+        timeout=OPENAI_TIMEOUT_SECONDS,
+    )
+    response.raise_for_status()
+    payload = response.json()
+
+    output_text = payload.get("output_text", "").strip()
+    if output_text:
+        return output_text
+
+    fragments = []
+    for item in payload.get("output", []):
+        for content in item.get("content", []):
+            text = content.get("text")
+            if text:
+                fragments.append(text)
+    return "\n".join(fragments).strip()
+
+
+def _normalize_image_ai_payload(payload: dict | None) -> dict:
+    payload = payload or {}
+    answer = clean_extracted_text(str(payload.get("answer", "")).strip())
+    text_found = clean_extracted_text(str(payload.get("text_found", "")).strip())
+    description = clean_extracted_text(str(payload.get("description", "")).strip())
+    confidence = str(payload.get("confidence", "low")).strip().lower()
+    if confidence not in {"high", "medium", "low"}:
+        confidence = "low"
+
+    if not description and text_found:
+        description = f"The image contains readable text such as: {text_found[:240]}"
+    if not answer and description:
+        answer = description
+    if not answer:
+        answer = "Unable to analyze image"
+
+    return {
+        "answer": answer[:1500],
+        "text_found": text_found[:1200],
+        "description": description[:1500],
+        "confidence": confidence,
+    }
+
+
+def ask_ai_from_image(image_bytes: bytes, filename: str, question: str, mime_type: str | None = None) -> dict:
+    api_key = getattr(settings, "OPENAI_API_KEY", "").strip()
+    resolved_mime = mime_type or mimetypes.guess_type(filename)[0] or "image/png"
+    data_url = f"data:{resolved_mime};base64,{base64.b64encode(image_bytes).decode('ascii')}"
+
+    fallback = {
+        "answer": "Unable to analyze image",
+        "text_found": "",
+        "description": "Unable to analyze image",
+        "confidence": "low",
+    }
+
+    if not api_key:
+        logger.warning("Ask-image requested without OPENAI_API_KEY configured.")
+        return fallback
+
+    prompt = (
+        "You are an advanced AI that can understand images.\n\n"
+        "Instructions:\n"
+        "- Carefully analyze the provided image.\n"
+        "- Extract any visible text.\n"
+        "- If text is unclear or missing, describe the image in detail.\n"
+        "- Answer the user's question based on the image content.\n"
+        "- Never say you cannot read the image unless it is completely blank.\n\n"
+        "Return JSON:\n\n"
+        "{\n"
+        '  "answer": "...",\n'
+        '  "text_found": "...",\n'
+        '  "description": "...",\n'
+        '  "confidence": "high | medium | low"\n'
+        "}"
+    )
+
+    payload = {
+        "model": "gpt-4.1",
+        "response_format": {"type": "json_object"},
+        "messages": [
+            {
+                "role": "system",
+                "content": prompt,
+            },
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": f"User question: {question.strip() or 'Describe this image clearly.'}",
+                    },
+                    {
+                        "type": "image_url",
+                        "image_url": {
+                            "url": data_url,
+                        },
+                    },
+                ],
+            }
+        ],
+    }
+
+    try:
+        response = requests.post(
+            "https://api.openai.com/v1/chat/completions",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+            json=payload,
+            timeout=OPENAI_TIMEOUT_SECONDS,
+        )
+        response.raise_for_status()
+        data = response.json()
+        logger.info("ask-image OpenAI response received for %s", filename)
+        content = (
+            data.get("choices", [{}])[0]
+            .get("message", {})
+            .get("content", "")
+        )
+        parsed = json.loads(content) if content else {}
+        return _normalize_image_ai_payload(parsed)
+    except Exception as exc:
+        logger.exception("ask-image OpenAI request failed for %s: %s", filename, exc)
+        return fallback
+
+
+def generate_ai_summary(filename: str, text: str, fallback_summary: str) -> str:
+    clean = clean_extracted_text(text)
+    if not clean:
+        return fallback_summary
+
+    if not openai_is_configured():
+        return fallback_summary
+
+    system_prompt = (
+        "You are a helpful document assistant. Write a concise but natural summary of the file. "
+        "Explain the document like ChatGPT would: clear, direct, and easy to scan. "
+        "Mention the document purpose, major topics, and notable details. Do not invent facts."
+    )
+    user_prompt = (
+        f"Filename: {filename}\n\n"
+        "Document content:\n"
+        f"{clean[:12000]}"
+    )
+    try:
+        return _call_openai_responses(system_prompt, user_prompt)[:1200]
+    except Exception:
+        return fallback_summary
+
+
+def generate_ai_search_brief(query: str, files: list[UploadedFile]) -> str:
+    if not files:
+        return "I could not find a strong match for that request yet. Try a more specific topic, filename, or phrase from the document."
+
+    snippets = []
+    for file_obj in files[:5]:
+        snippets.append(
+            f"- {file_obj.display_name}: {clean_extracted_text(file_obj.summary)[:240]}"
+        )
+
+    fallback = (
+        "Top matches: " +
+        "; ".join(f"{file_obj.display_name} ({file_obj.file_extension or 'file'})" for file_obj in files[:3])
+    )
+
+    if not openai_is_configured():
+        return fallback
+
+    system_prompt = (
+        "You are an AI search assistant inside a secure file manager. "
+        "Explain search results conversationally like ChatGPT. "
+        "Summarize why the top files match the request and suggest what the user should open first."
+    )
+    user_prompt = (
+        f"User request: {query}\n\n"
+        "Top matching files:\n"
+        + "\n".join(snippets)
+    )
+    try:
+        return _call_openai_responses(system_prompt, user_prompt)[:1000]
+    except Exception:
+        return fallback
+
+
 def summarise_text(text: str, max_sentences: int = 3) -> str:
-    clean = re.sub(r"\s+", " ", text).strip()
+    clean = re.sub(r"\s+", " ", clean_extracted_text(text)).strip()
     if not clean:
         return "No text could be extracted from this file."
+
+    lines = [line.strip(" -\t") for line in clean_extracted_text(text).splitlines() if line.strip()]
+    meaningful_lines = [
+        line for line in lines
+        if len(re.findall(r"\b[a-zA-Z]{3,}\b", line)) >= 3
+        and not re.fullmatch(r"(?:[A-Za-z0-9 ()/_-]+;){3,}", line)
+    ]
+    if meaningful_lines:
+        title = meaningful_lines[0].strip(" .:-")
+        detail_lines = []
+        for line in meaningful_lines[1:8]:
+            normalized = line.strip(" .:-")
+            if normalized and normalized.lower() != title.lower():
+                detail_lines.append(normalized)
+            if len(detail_lines) == 3:
+                break
+
+        if title and detail_lines:
+            first_detail = detail_lines[0][:180].rstrip(" .")
+            remaining = [item[:160].rstrip(" .") for item in detail_lines[1:3]]
+            summary = f"This document appears to be about {title}. It covers {first_detail}."
+            if remaining:
+                summary += " It also mentions " + "; ".join(remaining) + "."
+            if len(summary) >= 80:
+                return summary[:600]
+
     sentences = re.split(r"(?<=[.!?])\s+", clean)
     if len(sentences) <= max_sentences:
         return clean[:600]
@@ -408,21 +793,156 @@ def semantic_search(query: str, files):
     return [item[1] for item in sorted(scored, key=lambda item: item[0], reverse=True) if item[0] > 0]
 
 
+def _split_text_blocks(text: str, max_chars: int = 420) -> list[str]:
+    blocks: list[str] = []
+    for paragraph in re.split(r"\n\s*\n", clean_extracted_text(text)):
+        paragraph = re.sub(r"\s+", " ", paragraph).strip()
+        if not paragraph:
+            continue
+
+        if len(paragraph) <= max_chars:
+            blocks.append(paragraph)
+            continue
+
+        current = ""
+        for sentence in re.split(r"(?<=[.!?])\s+", paragraph):
+            sentence = sentence.strip()
+            if not sentence:
+                continue
+            candidate = f"{current} {sentence}".strip()
+            if current and len(candidate) > max_chars:
+                blocks.append(current)
+                current = sentence
+            else:
+                current = candidate
+        if current:
+            blocks.append(current)
+
+    if not blocks:
+        blocks.append(re.sub(r"\s+", " ", text).strip()[:max_chars])
+    return blocks
+
+
+def _tokenize_for_qa(value: str) -> set[str]:
+    return {
+        token.lower()
+        for token in re.findall(r"\b[a-zA-Z]{3,}\b", value or "")
+        if token.lower() not in STOP_WORDS
+    }
+
+
+def _is_overview_question(question: str) -> bool:
+    normalized = re.sub(r"\s+", " ", (question or "").lower()).strip()
+    if not normalized:
+        return True
+
+    overview_phrases = (
+        "what is inside",
+        "what is this",
+        "what is this?",
+        "what is this file",
+        "what is this document",
+        "what inside",
+        "what's inside",
+        "whats inside",
+        "what does this file contain",
+        "what does this document contain",
+        "tell me about",
+        "about this doc",
+        "about this file",
+        "summarize",
+        "summary",
+        "overview",
+        "main points",
+    )
+    if any(phrase in normalized for phrase in overview_phrases):
+        return True
+    return normalized in {"what is it", "what is this", "explain this", "describe this"}
+
+
+def _sentence_windows(text: str, window_size: int = 3) -> list[str]:
+    sentences = [
+        sentence.strip()
+        for sentence in re.split(r"(?<=[.!?])\s+", clean_extracted_text(text))
+        if sentence.strip()
+    ]
+    windows = []
+    for index in range(len(sentences)):
+        windows.append(" ".join(sentences[index:index + window_size]))
+    return windows
+
+
+def _score_block(question_tokens: set[str], block: str, index: int) -> tuple[int, int, int, int]:
+    block_lower = block.lower()
+    block_tokens = _tokenize_for_qa(block)
+    overlap = len(question_tokens & block_tokens)
+    rare_overlap = len((question_tokens & block_tokens) - {"document", "file", "docs"})
+    exact_phrase_bonus = 1 if any(token in block_lower for token in question_tokens if len(token) > 4) else 0
+    number_bonus = 1 if re.search(r"\d", block) else 0
+    return (overlap, rare_overlap, exact_phrase_bonus, number_bonus - index)
+
+
 def answer_question_from_text(question: str, text: str) -> str:
-    clean = re.sub(r"\s+", " ", text).strip()
+    clean = clean_extracted_text(text or "")
     if not clean:
         return "I could not extract readable text from this file yet."
-    sentences = re.split(r"(?<=[.!?])\s+", clean)
-    question_tokens = set(re.findall(r"\b[a-zA-Z]{3,}\b", question.lower()))
-    ranked = []
-    for sentence in sentences:
-        sentence_tokens = set(re.findall(r"\b[a-zA-Z]{3,}\b", sentence.lower()))
-        overlap = len(question_tokens & sentence_tokens)
-        ranked.append((overlap, sentence))
-    best = max(ranked, key=lambda item: item[0], default=(0, ""))
-    if best[0] == 0:
-        return summarise_text(clean, max_sentences=2)
-    return best[1][:500]
+
+    if _is_overview_question(question):
+        return summarise_text(clean, max_sentences=3)
+
+    question_tokens = _tokenize_for_qa(question)
+    blocks = _split_text_blocks(clean) + _sentence_windows(clean, window_size=3)
+    ranked: list[tuple[tuple[int, int, int, int], str]] = []
+
+    for index, block in enumerate(blocks):
+        ranked.append((_score_block(question_tokens, block, index), block))
+
+    best_score, best_block = max(ranked, key=lambda item: item[0], default=((0, 0, 0, 0), ""))
+    if best_score[0] == 0:
+        return (
+            "I could not find a direct answer in the extracted text, but here is the document overview: "
+            f"{summarise_text(clean, max_sentences=2)}"
+        )[:700]
+
+    companion_blocks: list[str] = []
+    for _, block in sorted(ranked, key=lambda item: item[0], reverse=True):
+        if block != best_block and block not in companion_blocks:
+            companion_blocks.append(block)
+        if len(companion_blocks) == 2:
+            break
+
+    answer_parts = [best_block]
+    for block in companion_blocks:
+        candidate = " ".join(answer_parts + [block])
+        if len(candidate) <= 900:
+            answer_parts.append(block)
+    return clean_extracted_text(" ".join(answer_parts))[:900]
+
+
+def answer_question_with_ai(filename: str, question: str, text: str) -> str:
+    clean = clean_extracted_text(text)
+    if not clean:
+        return "I could not extract readable text from this file yet."
+
+    fallback = answer_question_from_text(question, clean)
+    if not openai_is_configured():
+        return fallback
+
+    system_prompt = (
+        "You are a document copilot. Answer questions about the file like ChatGPT or Codex would: "
+        "be natural, grounded in the document, and direct. "
+        "If the answer is missing from the file, say that clearly and then give the most relevant context."
+    )
+    user_prompt = (
+        f"Filename: {filename}\n"
+        f"Question: {question}\n\n"
+        "Document content:\n"
+        f"{clean[:15000]}"
+    )
+    try:
+        return _call_openai_responses(system_prompt, user_prompt)[:1500]
+    except Exception:
+        return fallback
 
 
 def compress_image(raw_bytes: bytes, target_bytes: int | None, filename: str):
@@ -537,7 +1057,8 @@ def build_file_payload(upload, target_size=None, target_unit="MB", compression_m
     )
     encrypted_bytes = encrypt_bytes(compressed_bytes)
     extracted_text = extract_text_from_file(original_name, raw_bytes)
-    summary = build_fallback_summary(original_name, mime_type, raw_bytes, extracted_text)
+    fallback_summary = build_fallback_summary(original_name, mime_type, raw_bytes, extracted_text)
+    summary = generate_ai_summary(original_name, extracted_text, fallback_summary)
     sensitive_matches = detect_sensitive_data(extracted_text)
     embedding = embed_text(f"{original_name}\n{summary}\n{extracted_text[:2000]}")
     tags = infer_tags(original_name, extracted_text, mime_type)
@@ -570,12 +1091,13 @@ def build_file_payload(upload, target_size=None, target_unit="MB", compression_m
 def reprocess_file_content(file_obj: UploadedFile):
     raw_bytes = prepare_download_bytes(file_obj)
     extracted_text = extract_text_from_file(file_obj.original_name or file_obj.display_name, raw_bytes)
-    summary = build_fallback_summary(
+    fallback_summary = build_fallback_summary(
         file_obj.original_name or file_obj.display_name,
         file_obj.mime_type or "application/octet-stream",
         raw_bytes,
         extracted_text,
     )
+    summary = generate_ai_summary(file_obj.original_name or file_obj.display_name, extracted_text, fallback_summary)
     file_obj.summary = summary
     file_obj.extracted_text_encrypted = encrypt_text(extracted_text)
     file_obj.sensitive_matches = detect_sensitive_data(extracted_text)

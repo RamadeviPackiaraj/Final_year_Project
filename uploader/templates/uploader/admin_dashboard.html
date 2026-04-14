@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+{% block title %}Admin Center | SecureVault{% endblock %}
+{% block extra_head %}
+<style>
+  .admin-grid {
+    display: grid;
+    gap: 14px;
+  }
+
+  .admin-metrics {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .admin-main {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1.3fr) minmax(320px, 0.7fr);
+    align-items: start;
+  }
+
+  .admin-panel {
+    border-radius: 24px;
+    border: 1px solid rgba(226, 232, 240, 0.95);
+    background: rgba(255, 255, 255, 0.96);
+    padding: 18px;
+    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.06);
+  }
+
+  .admin-list {
+    display: grid;
+    gap: 10px;
+  }
+
+  .admin-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    border-radius: 18px;
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    background: #fff;
+    padding: 14px;
+  }
+
+  .admin-row-main {
+    min-width: 0;
+  }
+
+  .admin-row-title {
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .admin-row-copy {
+    margin-top: 6px;
+    font-size: 0.82rem;
+    line-height: 1.55;
+    color: #64748b;
+  }
+
+  .admin-side {
+    display: grid;
+    gap: 14px;
+  }
+
+  .admin-broadcast {
+    display: grid;
+    gap: 12px;
+  }
+
+  @media (max-width: 1279px) {
+    .admin-metrics,
+    .admin-main {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+{% block content %}
+<section class="admin-grid">
+  {% include 'uploader/partials/page_header.html' with eyebrow='Admin' title='Control center' description='Platform visibility, risky-user handling, and live support operations from one role-aware workspace.' %}
+
+  <div class="admin-metrics">
+    {% for item in summary_cards %}
+      <article class="app-card">
+        <div class="app-section-head mb-0">
+          <div>
+            <p class="app-label mb-1">{{ item.title }}</p>
+            <p class="app-stat-value">{% if item.filesize %}{{ item.value|filesizeformat }}{% else %}{{ item.value }}{% endif %}</p>
+            <p class="mt-2 text-sm text-slate-500">{{ item.meta }}</p>
+          </div>
+          <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#fff1e8] text-app-primary">
+            <i data-lucide="{{ item.icon }}" class="h-4 w-4"></i>
+          </span>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+
+  <div class="admin-main">
+    <section class="admin-panel">
+      <div class="app-section-head mb-4">
+        <div>
+          <h2 class="app-section-title">Users needing attention</h2>
+          <p class="mt-1 text-sm text-slate-500">Sensitive files, large storage use, and support load are surfaced here first.</p>
+        </div>
+        <a href="{% url 'admin_user_management' %}" class="app-btn app-btn-secondary">Open controls</a>
+      </div>
+
+      <div class="admin-list">
+        {% for item in risky_users %}
+          <article class="admin-row">
+            <div class="admin-row-main">
+              <p class="admin-row-title">{{ item.profile.display_name|default:item.username }}</p>
+              <p class="admin-row-copy">{{ item.email|default:"No email provided" }}</p>
+              <p class="admin-row-copy">{{ item.file_count }} files, {{ item.sensitive_count }} flagged, {{ item.storage_used|default:0|filesizeformat }} in storage.</p>
+            </div>
+            <div class="text-right">
+              {% if item.profile.is_suspended %}
+                <span class="app-pill app-pill-danger">Suspended</span>
+              {% elif item.sensitive_count %}
+                <span class="app-pill app-pill-warning">Review</span>
+              {% else %}
+                <span class="app-pill app-pill-success">Healthy</span>
+              {% endif %}
+              <p class="mt-3 text-xs text-slate-500">{{ item.room_messages }} chat messages</p>
+            </div>
+          </article>
+        {% empty %}
+          <div class="rounded-2xl border border-dashed border-slate-300 px-4 py-6 text-sm text-slate-500">No members need urgent admin attention right now.</div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <div class="admin-side">
+      <section class="admin-panel">
+        <div class="app-section-head mb-4">
+          <div>
+            <h2 class="app-section-title">Live support pulse</h2>
+            <p class="mt-1 text-sm text-slate-500">{{ open_rooms_count }} open rooms, {{ flagged_files_count }} flagged files, {{ suspended_users_count }} suspended users.</p>
+          </div>
+          <a href="{% url 'chat_workspace' %}" class="app-btn app-btn-primary">Open chat</a>
+        </div>
+        <div class="admin-list">
+          {% for room in chat_rooms %}
+            <a href="{% url 'chat_workspace' %}?room={{ room.id }}" class="admin-row">
+              <div class="admin-row-main">
+                <p class="admin-row-title">{{ room.user.profile.display_name|default:room.user.username }}</p>
+                <p class="admin-row-copy">{{ room.topic }}</p>
+              </div>
+              <div class="text-right">
+                <span class="app-pill {% if room.status == 'open' %}app-pill-warning{% else %}app-pill-success{% endif %}">{{ room.get_status_display }}</span>
+                <p class="mt-3 text-xs text-slate-500">{{ room.last_message_at|date:"M d, H:i"|default:"No messages yet" }}</p>
+              </div>
+            </a>
+          {% empty %}
+            <div class="rounded-2xl border border-dashed border-slate-300 px-4 py-6 text-sm text-slate-500">Support rooms will appear here once members start chatting.</div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="admin-panel">
+        <div class="app-section-head mb-4">
+          <div>
+            <h2 class="app-section-title">Broadcast announcement</h2>
+            <p class="mt-1 text-sm text-slate-500">Send one message into every member support room.</p>
+          </div>
+        </div>
+        <form method="post" class="admin-broadcast">
+          {% csrf_token %}
+          <textarea name="announcement" rows="4" class="app-form-control app-form-textarea" placeholder="Example: We are upgrading storage indexing tonight at 10:30 PM."></textarea>
+          <button type="submit" class="app-btn app-btn-primary">Send announcement</button>
+        </form>
+      </section>
+
+      <section class="admin-panel">
+        <div class="app-section-head mb-4">
+          <div>
+            <h2 class="app-section-title">Recent activity</h2>
+            <p class="mt-1 text-sm text-slate-500">Last platform-wide events.</p>
+          </div>
+        </div>
+        <div class="admin-list">
+          {% for item in recent_activity %}
+            <div class="admin-row">
+              <div class="admin-row-main">
+                <p class="admin-row-title">{{ item.user.username }} · {{ item.get_action_display }}</p>
+                <p class="admin-row-copy">{{ item.uploaded_file.display_name|default:"Workspace event" }}</p>
+              </div>
+              <p class="text-xs text-slate-500">{{ item.created_at|date:"M d, H:i" }}</p>
+            </div>
+          {% empty %}
+            <div class="rounded-2xl border border-dashed border-slate-300 px-4 py-6 text-sm text-slate-500">Recent admin-visible activity will appear here.</div>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
+{% endblock %}

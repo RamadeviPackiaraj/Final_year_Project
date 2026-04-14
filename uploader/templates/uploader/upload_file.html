@@ -1,137 +1,155 @@
 {% extends 'base.html' %}
-{% load static %}
-{% block title %}Upload | Secure File Manager{% endblock %}
+{% block title %}Upload | SecureVault{% endblock %}
 {% block content %}
-<section class="hero-grid">
-  <div class="panel">
-    <p class="eyebrow">Upload</p>
-    <h1>Drop files into a simpler upload flow.</h1>
-    <p class="lead">Choose a file, set a target size if needed, and upload securely.</p>
-  </div>
-  <div class="panel art-card">
-    <img src="{% static 'images/upload-hero.svg' %}" alt="Upload illustration" class="scene-image">
-  </div>
-</section>
+<section class="app-page">
+  {% include 'uploader/partials/page_header.html' with eyebrow='Upload' title='Add a file' description='Upload, preview compression, and organize a file from one compact workflow.' %}
 
-<section class="split-grid" style="margin-top: 24px;">
-  <div class="panel">
-    <div class="section-head">
-      <h2>Upload File</h2>
-      <span class="meta">Secure and compressed</span>
-    </div>
-    <form method="post" enctype="multipart/form-data" class="form-stack" id="uploadForm">
-      {% csrf_token %}
-      <div>
-        <label>Title</label>
-        {{ form.title }}
-      </div>
-
-      <div class="dropzone" id="dropzone">
-        <div class="file-card-title"><i class="bi bi-cloud-arrow-up"></i> Drag and drop here</div>
-        <p class="meta">or choose a file manually</p>
-        {{ form.file }}
-        {{ form.relative_path }}
-      </div>
-
-      <div class="field-grid">
+  <div class="app-two-col">
+    <section class="app-card">
+      <div class="app-section-head">
         <div>
-          <label>Compression</label>
-          {{ form.compression_mode }}
+          <h2 class="app-section-title">File details</h2>
+          <p class="mt-2 text-sm text-slate-500">Group metadata and compression settings before upload.</p>
         </div>
-        <div>
-          <label>Target size</label>
-          {{ form.target_size }}
-        </div>
+        <a href="{{ return_url }}" class="app-btn app-btn-secondary">
+          <i data-lucide="arrow-left" class="h-4 w-4"></i>
+          Back to files
+        </a>
       </div>
 
-      <div class="field-grid">
-        <div>
-          <label>Unit</label>
-          {{ form.target_unit }}
+      <form method="post" enctype="multipart/form-data" class="grid gap-4" id="uploadForm">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ return_url }}">
+        <div class="grid gap-4 md:grid-cols-2">
+          {% include 'uploader/partials/form_field.html' with field=form.title label='Title' icon='file-text' %}
+          {% include 'uploader/partials/form_field.html' with field=form.folder_name label='Folder' icon='folder-tree' %}
         </div>
-        <div>
-          <label>Folder</label>
-          {{ form.folder_name }}
-        </div>
-      </div>
 
-      <div>
-        <div class="section-head" style="margin-bottom: 10px;">
-          <span class="file-card-title"><i class="bi bi-bar-chart"></i> Progress</span>
-          <span id="progressLabel" class="meta">Waiting</span>
+        <div id="dropzone" class="rounded-[16px] border-2 border-dashed border-orange-200 bg-orange-50/50 p-6 text-center transition">
+          <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white text-app-primary shadow-sm">
+            <i data-lucide="upload-cloud" class="h-5 w-5"></i>
+          </div>
+          <h3 class="mt-3 text-lg font-medium text-slate-900">Drag and drop your file</h3>
+          <p class="mt-2 text-sm text-slate-500">Browse manually or drop a file here to attach it securely.</p>
+          <div class="mt-4">
+            {{ form.file }}
+            {{ form.relative_path }}
+          </div>
         </div>
-        <div class="progress"><div class="progress-bar" id="uploadProgress"></div></div>
-      </div>
 
-      <div class="row-actions">
-        <button type="submit" class="button button-primary"><i class="bi bi-lock"></i> Upload</button>
-        <button type="button" class="button button-ghost" id="previewCompression"><i class="bi bi-magic"></i> Preview Compression</button>
-      </div>
-    </form>
-  </div>
+        <div class="grid gap-4 md:grid-cols-3">
+          {% include 'uploader/partials/form_field.html' with field=form.compression_mode label='Compression mode' icon='settings-2' %}
+          {% include 'uploader/partials/form_field.html' with field=form.target_size label='Target size' icon='gauge' %}
+          {% include 'uploader/partials/form_field.html' with field=form.target_unit label='Unit' icon='ruler' %}
+        </div>
 
-  <div class="panel">
-    <div class="section-head">
-      <h2>Preview</h2>
-      <span class="meta">Live details</span>
-    </div>
-    <div class="compact-list">
-      <div class="compact-row">
-        <div>
-          <div class="file-card-title"><i class="bi bi-file-earmark"></i> File</div>
-          <div id="filePreview" class="meta">No file selected</div>
+        <div class="rounded-[16px] border border-slate-200 bg-slate-50 p-4">
+          <div class="flex items-center justify-between gap-4">
+            <div>
+              <p class="text-sm font-medium text-slate-900">Upload progress</p>
+              <p class="mt-1 text-sm text-slate-500">Status for the current upload.</p>
+            </div>
+            <span id="progressLabel" class="app-pill app-pill-warning">Waiting</span>
+          </div>
+          <div class="mt-3 h-2.5 rounded-full bg-slate-200">
+            <div id="uploadProgress" class="h-2.5 w-0 rounded-full bg-gradient-to-r from-[#fb923c] to-[#c2410c] transition-all duration-300"></div>
+          </div>
         </div>
-      </div>
-      <div class="compact-row">
-        <div>
-          <div class="file-card-title"><i class="bi bi-arrows-collapse"></i> Compression</div>
-          <div id="compressionResult" class="meta">Preview compression to see expected output.</div>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="submit" class="app-btn app-btn-primary">
+            <i data-lucide="lock" class="h-4 w-4"></i>
+            Upload securely
+          </button>
+          <a href="{{ return_url }}" class="app-btn app-btn-secondary">
+            <i data-lucide="arrow-left" class="h-4 w-4"></i>
+            Back to files
+          </a>
+          <button type="button" class="app-btn app-btn-secondary" id="previewCompression">
+            <i data-lucide="sparkles" class="h-4 w-4"></i>
+            Preview compression
+          </button>
         </div>
-      </div>
-    </div>
+      </form>
+    </section>
+
+    <aside class="grid gap-4">
+      <section class="app-card">
+        <div class="app-section-head">
+          <div>
+            <h2 class="app-section-title">Live preview</h2>
+            <p class="mt-2 text-sm text-slate-500">Selected file details update instantly.</p>
+          </div>
+        </div>
+        <div id="filePreview" class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-5 text-sm text-slate-500">No file selected yet.</div>
+      </section>
+
+      <section class="app-card app-card-muted">
+        <div class="app-section-head">
+          <div>
+            <h2 class="app-section-title">Compression forecast</h2>
+            <p class="mt-2 text-sm text-slate-500">Estimate the before and after size before uploading.</p>
+          </div>
+        </div>
+        <div id="compressionResult" class="rounded-2xl border border-orange-200 bg-white px-4 py-5 text-sm text-slate-500">Run preview compression to estimate the final size.</div>
+      </section>
+
+      <section class="app-card">
+        <div class="app-section-head">
+          <div>
+            <h2 class="app-section-title">Tips</h2>
+            <p class="mt-2 text-sm text-slate-500">Keep uploads easy to scan later.</p>
+          </div>
+        </div>
+        <div class="space-y-2 text-sm text-slate-600">
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">Use a clear title so search works better across your library.</div>
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">Choose a target size only when you need tighter storage control.</div>
+        </div>
+      </section>
+    </aside>
   </div>
 </section>
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
-  const form = document.getElementById("uploadForm");
-  const fileInput = document.getElementById("id_file");
-  const relativePathInput = document.getElementById("id_relative_path");
-  const dropzone = document.getElementById("dropzone");
-  const progressBar = document.getElementById("uploadProgress");
-  const progressLabel = document.getElementById("progressLabel");
-  const filePreview = document.getElementById("filePreview");
-  const compressionResult = document.getElementById("compressionResult");
+  const form = document.getElementById('uploadForm');
+  const fileInput = document.getElementById('id_file');
+  const relativePathInput = document.getElementById('id_relative_path');
+  const dropzone = document.getElementById('dropzone');
+  const progressBar = document.getElementById('uploadProgress');
+  const progressLabel = document.getElementById('progressLabel');
+  const filePreview = document.getElementById('filePreview');
+  const compressionResult = document.getElementById('compressionResult');
 
   function updatePreview(file) {
     if (!file) return;
     const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
-    filePreview.textContent = `${file.name} | ${sizeMB} MB | ${file.type || "unknown type"}`;
-    progressLabel.textContent = "Ready";
+    filePreview.textContent = `${file.name} | ${sizeMB} MB | ${file.type || 'unknown type'}`;
+    progressLabel.textContent = 'Ready';
   }
 
-  fileInput.addEventListener("change", (event) => {
+  fileInput.addEventListener('change', (event) => {
     const file = event.target.files[0];
     if (file && file.webkitRelativePath) relativePathInput.value = file.webkitRelativePath;
     updatePreview(file);
   });
 
-  ["dragenter", "dragover"].forEach((eventName) => {
+  ['dragenter', 'dragover'].forEach((eventName) => {
     dropzone.addEventListener(eventName, (event) => {
       event.preventDefault();
-      dropzone.classList.add("is-dragging");
+      dropzone.classList.add('upload-drop-active');
     });
   });
 
-  ["dragleave", "drop"].forEach((eventName) => {
+  ['dragleave', 'drop'].forEach((eventName) => {
     dropzone.addEventListener(eventName, (event) => {
       event.preventDefault();
-      dropzone.classList.remove("is-dragging");
+      dropzone.classList.remove('upload-drop-active');
     });
   });
 
-  dropzone.addEventListener("drop", (event) => {
+  dropzone.addEventListener('drop', (event) => {
     const file = event.dataTransfer.files[0];
     if (!file) return;
     fileInput.files = event.dataTransfer.files;
@@ -139,31 +157,31 @@
     updatePreview(file);
   });
 
-  document.getElementById("previewCompression").addEventListener("click", async () => {
+  document.getElementById('previewCompression').addEventListener('click', async () => {
     const file = fileInput.files[0];
     if (!file) {
-      compressionResult.textContent = "Choose a file first.";
+      compressionResult.textContent = 'Choose a file first.';
       return;
     }
     const payload = new FormData();
-    payload.append("csrfmiddlewaretoken", document.querySelector("[name=csrfmiddlewaretoken]").value);
-    payload.append("file", file);
-    payload.append("target_size", document.getElementById("id_target_size").value);
-    payload.append("target_unit", document.getElementById("id_target_unit").value);
-    payload.append("compression_mode", document.getElementById("id_compression_mode").value);
-    compressionResult.textContent = "Checking...";
-    const response = await fetch("{% url 'compress_api' %}", { method: "POST", body: payload });
+    payload.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+    payload.append('file', file);
+    payload.append('target_size', document.getElementById('id_target_size').value);
+    payload.append('target_unit', document.getElementById('id_target_unit').value);
+    payload.append('compression_mode', document.getElementById('id_compression_mode').value);
+    compressionResult.textContent = 'Checking compression forecast...';
+    const response = await fetch('{% url "compress_api" %}', { method: 'POST', body: payload });
     const result = await response.json();
     if (response.ok) {
-      compressionResult.textContent = `Before ${ (result.before_size / (1024 * 1024)).toFixed(2) } MB | After ${ (result.after_size / (1024 * 1024)).toFixed(2) } MB | Saved ${ (result.saved_bytes / (1024 * 1024)).toFixed(2) } MB`;
+      compressionResult.textContent = `Before ${(result.before_size / (1024 * 1024)).toFixed(2)} MB | After ${(result.after_size / (1024 * 1024)).toFixed(2)} MB | Saved ${(result.saved_bytes / (1024 * 1024)).toFixed(2)} MB`;
     } else {
-      compressionResult.textContent = result.error || "Compression preview failed.";
+      compressionResult.textContent = result.error || 'Compression preview failed.';
     }
   });
 
-  form.addEventListener("submit", () => {
-    progressBar.style.width = "100%";
-    progressLabel.textContent = "Uploading";
+  form.addEventListener('submit', () => {
+    progressBar.style.width = '100%';
+    progressLabel.textContent = 'Uploading';
   });
 </script>
 {% endblock %}
